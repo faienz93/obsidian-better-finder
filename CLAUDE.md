@@ -73,7 +73,7 @@ Three singletons derive state from the Vault and implement `CommonCache` (`src/e
 
 They agree on how they stay current and deliberately disagree on how they answer a read while stale; `CONTEXT.md` explains why. Do not unify them.
 
-When the Index is not ready, or free text runs over non-markdown files, `searchFilesWithoutIndex()` reads files directly.
+When the Index is not ready, `searchFilesWithoutIndex()` reads files directly. Once it is ready, free text always goes through it, whatever filters the Query carries.
 
 ### Preview
 
