@@ -19,6 +19,7 @@ Each question about a file has one function that answers it, and every caller as
 | Is this `.md` an Excalidraw drawing? | `isExcalidraw` |
 | Is this file a note (markdown, not a drawing)? | `isNote` |
 | Is this file a canvas? | `isCanvas` |
+| Is this file a JSON, a Base or an SVG? | `isJson`, `isBase`, `isSvg` |
 | Does this file have a Text, and what is it? | `hasText`, `getFileText` |
 | Does this file found by free text show Occurrences? | `showsOccurrences` |
 
