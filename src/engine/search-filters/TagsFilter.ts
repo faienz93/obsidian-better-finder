@@ -1,4 +1,5 @@
 import { App, TFile } from "obsidian";
+import { isMarkdown } from "../file-type/note";
 import { getFileTags } from "../fileTags";
 import { QueryToken, SearchFilter } from "./types";
 
@@ -32,7 +33,7 @@ export class TagsFilter extends SearchFilter<'tags'> {
     if (archiveRequested) return files;
 
     return files.filter(file => {
-      if (file.extension !== 'md') return true;
+      if (!isMarkdown(file)) return true;
 
       return !getFileTags(file, app).some(ft => matchesTag(ft, TagsFilter.ARCHIVE_TAG));
     });

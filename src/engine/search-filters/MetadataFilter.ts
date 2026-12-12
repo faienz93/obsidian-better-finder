@@ -1,4 +1,5 @@
 import { App, TFile } from "obsidian";
+import { isMarkdown } from "../file-type/note";
 import { i18n } from "src/const";
 import { QueryToken, SearchFilter } from "./types";
 
@@ -29,7 +30,7 @@ export class MetadataFilter extends SearchFilter<'metadataFilters'> {
     if (!pairs || pairs.length === 0) return files;
 
     return files.filter(file => {
-      if (file.extension !== 'md') return false;
+      if (!isMarkdown(file)) return false;
 
       const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
 

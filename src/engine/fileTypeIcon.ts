@@ -1,5 +1,6 @@
 import { App, TFile } from "obsidian";
 import { isExcalidraw } from "./file-type/excalidraw";
+import { isMarkdown } from "./file-type/note";
 
 export interface FileTypeIcon {
   icon: string;
@@ -24,7 +25,7 @@ const ICONS: Record<string, string> = {
 export function fileTypeIcon(app: App, file: TFile): FileTypeIcon | undefined {
   const ext = file.extension.toLowerCase();
 
-  if (ext === 'md') {
+  if (isMarkdown(file)) {
     return isExcalidraw(app, file) ? { icon: 'pencil', label: 'excalidraw' } : undefined;
   }
 

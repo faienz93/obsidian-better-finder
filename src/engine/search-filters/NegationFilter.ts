@@ -1,4 +1,5 @@
 import { App, TFile } from "obsidian";
+import { isMarkdown } from "../file-type/note";
 import { i18n } from "src/const";
 import { getFileTags } from "../fileTags";
 import { matchesTag } from "./TagsFilter";
@@ -54,7 +55,7 @@ export class NegationFilter extends SearchFilter<'negations'> {
     return files.filter(file => {
       if (negations.extensions.includes(file.extension.toLowerCase())) return false;
 
-      if (negations.tags.length > 0 && file.extension === 'md') {
+      if (negations.tags.length > 0 && isMarkdown(file)) {
         const fileTags = getFileTags(file, app);
         const excluded = negations.tags.some(tag => fileTags.some(ft => matchesTag(ft, tag)));
 

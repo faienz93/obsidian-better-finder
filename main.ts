@@ -8,6 +8,7 @@ import { XbergExtractor } from './src/engine/XbergExtractor';
 import { SearchHistory } from './src/engine/SearchHistory';
 import { CommonCache } from './src/engine/CommonCache';
 import { PdfPreview } from './src/component/ui/PdfPreview';
+import { isMarkdown } from './src/engine/file-type/note';
 
 interface ObsidianBetterFinderSettings {
   mySetting: string;
@@ -142,7 +143,7 @@ export default class ObsidianBetterFinder extends Plugin {
       // Routing markdown to both would re-read and re-index it twice per save.
       this.registerEvent(
         this.app.vault.on('modify', async (file) => {
-          if (file instanceof TFile && file.extension === 'md') return;
+          if (file instanceof TFile && isMarkdown(file)) return;
 
           await dispatch(file, (cache, f) => cache.onUpdate(f));
         })

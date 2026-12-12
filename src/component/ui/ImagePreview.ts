@@ -1,6 +1,7 @@
 import { App, Component, TFile, MarkdownRenderer, setIcon } from "obsidian";
 import { XbergExtractor } from "../../engine/XbergExtractor";
 import { isDrawingDataExposed, isExcalidraw } from "../../engine/file-type/excalidraw";
+import { isMarkdown } from "../../engine/file-type/note";
 import { i18n } from "../../const";
 import { CodePreview } from "./CodePreview";
 import { PdfPreview } from "./PdfPreview";
@@ -25,7 +26,7 @@ export class ImagePreview {
 
     if (options.hasSnippet && !isExcalidraw(app, file)) return false;
 
-    if (ext === 'md') return true;
+    if (isMarkdown(file)) return true;
 
     return EMBED_EXTENSIONS.includes(ext) || ext === 'json' || ext in OFFICE_ICONS;
   }
@@ -35,7 +36,7 @@ export class ImagePreview {
     const ext = file.extension.toLowerCase();
 
     try {
-      if (ext === 'md' && !isExcalidraw(this.app, file)) {
+      if (isMarkdown(file) && !isExcalidraw(this.app, file)) {
         const rawContent = await this.app.vault.cachedRead(file);
         const cleaned = rawContent.replace(/^---[\s\S]*?---\n?/, '').slice(0, 500);
 
@@ -65,7 +66,7 @@ export class ImagePreview {
         return;
       }
 
-      if (ext === 'md' && isDrawingDataExposed(await this.app.vault.cachedRead(file))) {
+      if (isMarkdown(file) && isDrawingDataExposed(await this.app.vault.cachedRead(file))) {
         this.drawBrokenDrawing(containerEl);
 
         return;
