@@ -34,6 +34,7 @@ export interface HighlightSpan {
  * One passage of a note around one or more Highlights the query asked for, never longer than its
  * line. The `==` marks of every Highlight on the line are left out of `text`.
  */
+// TODO questo dovrebbe essere gestito tramite un file appostio degli highlights
 export interface HighlightPassage {
   line: number;
   text: string;
