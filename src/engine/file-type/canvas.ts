@@ -1,5 +1,15 @@
 import { TFile } from "obsidian";
 
+export interface CanvasNode {
+  type?: string;
+  text?: unknown;
+  label?: unknown;
+}
+
+export interface CanvasEdge {
+  label?: unknown;
+}
+
 /**
  * The text of a canvas's text nodes, group labels and edge labels, one per line so that words of
  * different nodes never run together. File and link nodes, ids, colours, positions and JSON keys
@@ -20,16 +30,6 @@ export function canvasText(content: string): string {
   const texts = [...nodes.map(nodeText), ...edges.map(edge => edge?.label)];
 
   return texts.filter((text): text is string => typeof text === 'string' && text !== '').join('\n');
-}
-
-export interface CanvasNode {
-  type?: string;
-  text?: unknown;
-  label?: unknown;
-}
-
-export interface CanvasEdge {
-  label?: unknown;
 }
 
 export function isCanvas(file: TFile): boolean {

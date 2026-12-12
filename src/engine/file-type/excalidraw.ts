@@ -4,10 +4,6 @@ export function isExcalidraw(app: App, file: TFile): boolean {
   return app.metadataCache.getFileCache(file)?.frontmatter?.['excalidraw-plugin'] === 'parsed';
 }
 
-export function isNote(app: App, file: TFile): boolean {
-  return file.extension.toLowerCase() === 'md' && !isExcalidraw(app, file);
-}
-
 const DRAWING_BLOCK = /^## Drawing[ \t]*(?:\r?\n[ \t]*)*\r?\n```(?:json|compressed-json)[ \t]*$/m;
 
 /**

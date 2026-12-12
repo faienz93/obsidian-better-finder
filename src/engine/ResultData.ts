@@ -2,7 +2,7 @@ import { App, ListItemCache, TFile } from "obsidian";
 import { SearchOutcome } from "../Finder";
 import { ImagePreview } from "../component/ui/ImagePreview";
 import { getFileTags } from "./fileTags";
-import { isNote } from "./file-type/excalidraw";
+import { isNote } from "./file-type/note";
 import { showsOccurrences } from "./fileText";
 import { fileTypeIcon, FileTypeIcon } from "./fileTypeIcon";
 import { isDoneTask } from "./search-filters/TaskFilter";

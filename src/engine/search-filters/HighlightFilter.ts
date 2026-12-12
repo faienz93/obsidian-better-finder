@@ -1,6 +1,6 @@
 import { App, TFile } from "obsidian";
 import { escapeRegExp } from "../escapeRegExp";
-import { isNote } from "../file-type/excalidraw";
+import { isNote } from "../file-type/note";
 import { getFileText } from "../fileText";
 import { HighlightColour, HighlightCriterion, QueryReader, QueryToken } from "./types";
 

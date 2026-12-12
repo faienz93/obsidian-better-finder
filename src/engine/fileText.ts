@@ -1,5 +1,5 @@
 import { App, TFile } from "obsidian";
-import { isNote } from "./file-type/excalidraw";
+import { isMarkdown, isNote } from "./file-type/note";
 import { canvasText, isCanvas } from "./file-type/canvas";
 
 /**
@@ -7,7 +7,7 @@ import { canvasText, isCanvas } from "./file-type/canvas";
  * other file type is found by its title.
  */
 export function hasText(file: TFile): boolean {
-  return file.extension.toLowerCase() === 'md' || isCanvas(file);
+  return isMarkdown(file) || isCanvas(file);
 }
 
 /**
