@@ -280,6 +280,20 @@ describe('buildResultData: what a result shows for a query', () => {
       expect(data?.offersPreview).toBe(true);
     });
 
+    it.each([
+      ['JSON', 'data.json', JSON.stringify({ greeting: 'ciao a tutti' })],
+      ['Base', 'views.base', 'views:\n  - type: table\n    name: ciao a tutti\n'],
+      ['SVG', 'diagram.svg', '<svg xmlns="http://www.w3.org/2000/svg"><text>ciao a tutti</text></svg>'],
+    ])('a %s file found by free text shows its Occurrences and offers its Preview on request', async (_, path, content) => {
+      const app = fakeApp({ [path]: { content } });
+
+      const data = (await search(app, 'ciao', { withIndex: true })).get(path);
+
+      expect(data?.snippetWords).toEqual(['ciao']);
+      expect(data?.renderPreview).toBe(false);
+      expect(data?.offersPreview).toBe(true);
+    });
+
     it('a non-markdown file found by free text shows its Preview, not Occurrences', async () => {
       const app = fakeApp({ 'ciao-diagram.png': {} });
 

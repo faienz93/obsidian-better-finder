@@ -306,3 +306,18 @@ describe('findOccurrences on the Text of a canvas', () => {
     ]);
   });
 });
+
+describe('findOccurrences on the Text of an SVG', () => {
+  it('gives passages from its <text> elements, never markup', async () => {
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg"><rect class="ciao"/>'
+      + '<text x="0" y="0">ciao a tutti</text>'
+      + '<text x="0" y="20"><tspan>Tom &amp;</tspan><tspan>ciao</tspan></text></svg>';
+    const app = fakeApp({ 'diagram.svg': drawing });
+    const text = await getFileText(app, fakeFile('diagram.svg'));
+
+    expect(findOccurrences(text ?? '', ['ciao']).map(show)).toEqual([
+      '[ciao] a tutti',
+      'Tom & [ciao]',
+    ]);
+  });
+});

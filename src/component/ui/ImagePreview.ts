@@ -2,6 +2,7 @@ import { App, Component, TFile, MarkdownRenderer, setIcon } from "obsidian";
 import { XbergExtractor } from "../../engine/XbergExtractor";
 import { isDrawingDataExposed, isExcalidraw } from "../../engine/file-type/excalidraw";
 import { isMarkdown } from "../../engine/file-type/note";
+import { isJson } from "../../engine/file-type/json";
 import { i18n } from "../../const";
 import { CodePreview } from "./CodePreview";
 import { PdfPreview } from "./PdfPreview";
@@ -12,7 +13,7 @@ const OFFICE_ICONS: Record<string, string> = {
   xlsx: 'table',
 };
 
-const EMBED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'canvas', 'pdf'];
+const EMBED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'canvas', 'base', 'pdf'];
 
 export class ImagePreview {
   constructor(private app: App, private component: Component) { }
@@ -28,7 +29,7 @@ export class ImagePreview {
 
     if (isMarkdown(file)) return true;
 
-    return EMBED_EXTENSIONS.includes(ext) || ext === 'json' || ext in OFFICE_ICONS;
+    return EMBED_EXTENSIONS.includes(ext) || isJson(file) || ext in OFFICE_ICONS;
   }
 
   public async load(file: TFile, containerEl: HTMLElement): Promise<void> {
@@ -45,7 +46,7 @@ export class ImagePreview {
         return;
       }
 
-      if (ext === 'json') {
+      if (isJson(file)) {
         containerEl.addClass('code-thumbnail');
         const rawContent = await this.app.vault.cachedRead(file);
 

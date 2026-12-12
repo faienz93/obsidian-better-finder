@@ -1,21 +1,25 @@
 import { App, TFile } from "obsidian";
-import { isMarkdown, isNote } from "./file-type/note";
+import { isMarkdown } from "./file-type/note";
+import { isExcalidraw } from "./file-type/excalidraw";
 import { Canvas, isCanvas } from "./file-type/canvas";
+import { isJson } from "./file-type/json";
+import { isBase } from "./file-type/base";
+import { isSvg, svgText } from "./file-type/svg";
 
 /**
- * Whether a file has a Text: markdown files, Excalidraw drawings included, and canvases. Every
- * other file type is found by its title.
+ * Whether a file has a Text: markdown files, Excalidraw drawings included, canvases, JSON, Base and
+ * SVG files. Every other file type is found by its title.
  */
 export function hasText(file: TFile): boolean {
-  return isMarkdown(file) || isCanvas(file);
+  return isMarkdown(file) || isCanvas(file) || isJson(file) || isBase(file) || isSvg(file);
 }
 
 /**
- * Whether a file found by free text shows Occurrences: one whose Text is words a person wrote, a
- * note or a canvas. A drawing's Text is its encoded scene: it shows its Preview instead.
+ * Whether a file found by free text shows Occurrences: any file with a Text but a drawing, whose
+ * Text is its encoded scene: it shows its Preview instead.
  */
 export function showsOccurrences(app: App, file: TFile): boolean {
-  return isNote(app, file) || isCanvas(file);
+  return hasText(file) && !isExcalidraw(app, file);
 }
 
 /**
@@ -27,5 +31,9 @@ export async function getFileText(app: App, file: TFile): Promise<string | null>
 
   const content = await app.vault.cachedRead(file);
 
-  return isCanvas(file) ? new Canvas(content).text : content;
+  if (isCanvas(file)) return new Canvas(content).text;
+
+  if (isSvg(file)) return svgText(content);
+
+  return content;
 }
