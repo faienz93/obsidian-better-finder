@@ -1,6 +1,6 @@
 import { App, TFile } from "obsidian";
 import { isMarkdown, isNote } from "./file-type/note";
-import { canvasText, isCanvas } from "./file-type/canvas";
+import { Canvas, isCanvas } from "./file-type/canvas";
 
 /**
  * Whether a file has a Text: markdown files, Excalidraw drawings included, and canvases. Every
@@ -27,5 +27,5 @@ export async function getFileText(app: App, file: TFile): Promise<string | null>
 
   const content = await app.vault.cachedRead(file);
 
-  return isCanvas(file) ? canvasText(content) : content;
+  return isCanvas(file) ? new Canvas(content).text : content;
 }
