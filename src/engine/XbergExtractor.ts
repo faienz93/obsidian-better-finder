@@ -162,6 +162,18 @@ export class XbergExtractor implements CommonCache {
     SearchIndex.getInstance(this.app).addExternalDocument(file, entry.text);
   }
 
+  /**
+   * The text this cache holds for the file as it is now, without extracting: the file's Text. Text
+   * extracted from an earlier version is not: until a re-extraction succeeds the file has none.
+   */
+  extractedText(file: TFile): string | null {
+    if (!this.handles(file)) return null;
+
+    const entry = this.cache.get(file.path);
+
+    return entry && entry.mtime === file.stat.mtime ? entry.text : null;
+  }
+
   async getText(file: TFile): Promise<string | null> {
     if (!this.handles(file)) return null;
 

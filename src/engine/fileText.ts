@@ -5,13 +5,20 @@ import { Canvas, isCanvas } from "./file-type/canvas";
 import { isJson } from "./file-type/json";
 import { isBase } from "./file-type/base";
 import { isSvg, svgText } from "./file-type/svg";
+import { XbergExtractor } from "./XbergExtractor";
+
+/** Whether a file's Text is read from the file itself, as opposed to extracted from it. */
+function isReadAsText(file: TFile): boolean {
+  return isMarkdown(file) || isCanvas(file) || isJson(file) || isBase(file) || isSvg(file);
+}
 
 /**
  * Whether a file has a Text: markdown files, Excalidraw drawings included, canvases, JSON, Base and
- * SVG files. Every other file type is found by its title.
+ * SVG files, and a PDF, image or Office file the extraction common cache holds text for. Every other
+ * file is found by its title.
  */
-export function hasText(file: TFile): boolean {
-  return isMarkdown(file) || isCanvas(file) || isJson(file) || isBase(file) || isSvg(file);
+export function hasText(app: App, file: TFile): boolean {
+  return isReadAsText(file) || XbergExtractor.getInstance(app).extractedText(file) !== null;
 }
 
 /**
@@ -19,7 +26,7 @@ export function hasText(file: TFile): boolean {
  * Text is its encoded scene: it shows its Preview instead.
  */
 export function showsOccurrences(app: App, file: TFile): boolean {
-  return hasText(file) && !isExcalidraw(app, file);
+  return hasText(app, file) && !isExcalidraw(app, file);
 }
 
 /**
@@ -27,7 +34,7 @@ export function showsOccurrences(app: App, file: TFile): boolean {
  * error is thrown to the caller, which decides what an unreadable file means for it.
  */
 export async function getFileText(app: App, file: TFile): Promise<string | null> {
-  if (!hasText(file)) return null;
+  if (!isReadAsText(file)) return XbergExtractor.getInstance(app).extractedText(file);
 
   const content = await app.vault.cachedRead(file);
 

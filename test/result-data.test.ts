@@ -3,7 +3,7 @@ import { Finder } from "../src/Finder";
 import { buildResultData, ResultData } from "../src/engine/ResultData";
 import { CanvasTagCache } from "../src/engine/CanvasTagCache";
 import { SearchIndex } from "../src/engine/SearchIndex";
-import { fakeApp, resetCommonCaches } from "./helpers/fakeVault";
+import { fakeApp, fakeExtraction, resetCommonCaches } from "./helpers/fakeVault";
 
 // Which words a free text search matched is decided by MiniSearch itself, so this file uses the real one.
 jest.mock('minisearch', () => ({
@@ -292,6 +292,29 @@ describe('buildResultData: what a result shows for a query', () => {
       expect(data?.snippetWords).toEqual(['ciao']);
       expect(data?.renderPreview).toBe(false);
       expect(data?.offersPreview).toBe(true);
+    });
+
+    it('a PDF found by its extracted text shows its Occurrences and offers its Preview on request', async () => {
+      const app = fakeApp({ 'scan.pdf': {} });
+
+      await SearchIndex.getInstance(app).buildIndex();
+      fakeExtraction(app, 'scan.pdf', 'Fattura numero 42');
+
+      const data = (await search(app, 'pdf fattura')).get('scan.pdf');
+
+      expect(data?.snippetWords).toEqual(['fattura']);
+      expect(data?.renderPreview).toBe(false);
+      expect(data?.offersPreview).toBe(true);
+    });
+
+    it('a PDF without extracted text, found by its title, shows its Preview, not Occurrences', async () => {
+      const app = fakeApp({ 'fattura.pdf': {} });
+
+      const data = (await search(app, 'pdf fattura', { withIndex: true })).get('fattura.pdf');
+
+      expect(data?.snippetWords).toEqual([]);
+      expect(data?.renderPreview).toBe(true);
+      expect(data?.offersPreview).toBe(false);
     });
 
     it('a non-markdown file found by free text shows its Preview, not Occurrences', async () => {

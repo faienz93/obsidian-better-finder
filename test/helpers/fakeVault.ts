@@ -114,3 +114,17 @@ export function resetCommonCaches(): void {
   (CanvasTagCache as any)._instance = null;
   (XbergExtractor as any)._instance = null;
 }
+
+/**
+ * Stands for the Sidecar having extracted `text` from a file of a fake Vault: the extraction common
+ * cache holds it and hands it to the Index, as `XbergExtractor.indexAll` does. Call after the Index
+ * is built.
+ */
+export function fakeExtraction(app: App, path: string, text: string): void {
+  const file = app.vault.getAbstractFileByPath(path);
+
+  if (!(file instanceof TFile)) throw new Error(`No file at ${path}`);
+
+  (XbergExtractor.getInstance(app) as any).cache.set(path, { mtime: file.stat.mtime, text });
+  SearchIndex.getInstance(app).addExternalDocument(file, text);
+}

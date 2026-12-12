@@ -56,7 +56,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
   }
 
   async buildIndex(): Promise<void> {
-    const files = this.app.vault.getFiles().filter(hasText);
+    const files = this.app.vault.getFiles().filter(f => hasText(this.app, f));
     const BATCH_SIZE = 100;
 
     console.log(`[SearchIndex] Building index for ${files.length} files...`);
@@ -164,7 +164,8 @@ export class SearchIndex implements CommonCache, SearchEngine {
 
   /**
    * The candidate files whose title or Text holds the free text, ranked by MiniSearch. A candidate
-   * the Index does not hold, because it has no Text, is matched on its title alone, after them.
+   * the Index does not hold, because it has no Text or its extracted text has not reached the Index
+   * yet, is matched on its title alone, after them.
    */
   async match(freeText: string, files: TFile[]): Promise<FreeTextMatch[]> {
     const candidatePaths = new Set(files.map(f => f.path));
@@ -172,7 +173,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
       .filter(r => candidatePaths.has(r.file.path))
       .map(r => ({ file: r.file, words: r.terms }));
     const foundPaths = new Set(indexed.map(m => m.file.path));
-    const withoutText = files.filter(f => !hasText(f) && !foundPaths.has(f.path));
+    const withoutText = files.filter(f => !this.indexedPaths.has(f.path) && !foundPaths.has(f.path));
     const words = freeTextWords(freeText);
     const byTitle = this.searchInTitlesWithoutIndex(freeText, withoutText).map(file => ({ file, words }));
 
@@ -181,7 +182,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
 
   /** Re-indexes one file when it changes. */
   async updateFile(file: TFile): Promise<void> {
-    if (!hasText(file)) return;
+    if (!hasText(this.app, file)) return;
 
     try {
       if (this.indexedPaths.has(file.path)) {
@@ -229,7 +230,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
    * the other paths it indexed.
    */
   handles(file: TFile, oldPath?: string): boolean {
-    if (hasText(file)) return true;
+    if (hasText(this.app, file)) return true;
 
     // On rename the new path is not indexed yet: the old one is what tells us
     // the file is ours.
@@ -254,7 +255,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
    * re-adds them.
    */
   async onRename(file: TFile, oldPath: string): Promise<void> {
-    if (hasText(file)) {
+    if (hasText(this.app, file)) {
       await this.renameFile(file, oldPath);
 
       return;

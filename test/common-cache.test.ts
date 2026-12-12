@@ -116,6 +116,8 @@ describe('XbergExtractor.onRename (bug: it re-extracted from scratch)', () => {
 describe('SearchIndex as a common cache', () => {
   beforeEach(() => {
     (SearchIndex as any)._instance = null;
+    // The extraction cache decides whether a PDF has a Text: one left from another test would answer for it.
+    (XbergExtractor as any)._instance = null;
   });
 
   it('owns markdown and the external documents it has indexed', () => {

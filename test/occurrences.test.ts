@@ -1,7 +1,7 @@
 import { getFileText } from "../src/engine/fileText";
 import { bodyText, findOccurrences, HighlightPassage, Passage } from "../src/engine/occurrences";
 import { HighlightCriterion } from "../src/engine/search-filters/types";
-import { fakeApp, fakeFile } from "./helpers/fakeVault";
+import { fakeApp, fakeExtraction, fakeFile, resetCommonCaches, writeFakeFile } from "./helpers/fakeVault";
 
 function show(passage: Passage): string {
   let out = '';
@@ -319,5 +319,36 @@ describe('findOccurrences on the Text of an SVG', () => {
       '[ciao] a tutti',
       'Tom & [ciao]',
     ]);
+  });
+});
+
+describe('findOccurrences on the Text of a PDF', () => {
+  beforeEach(() => {
+    resetCommonCaches();
+  });
+
+  it('gives passages from its extracted text', async () => {
+    const app = fakeApp({ 'scan.pdf': '%PDF-1.7 binary fattura' });
+
+    fakeExtraction(app, 'scan.pdf', 'Fattura numero 42\ndel 3 marzo');
+
+    const text = await getFileText(app, fakeFile('scan.pdf'));
+
+    expect(findOccurrences(text ?? '', ['fattura']).map(show)).toEqual(['[Fattura] numero 42']);
+  });
+
+  it('has no Text once the file changed after its text was extracted', async () => {
+    const app = fakeApp({ 'scan.pdf': { content: '', mtime: 1 } });
+
+    fakeExtraction(app, 'scan.pdf', 'Fattura numero 42');
+    writeFakeFile(app, 'scan.pdf', { content: '', mtime: 2 });
+
+    expect(await getFileText(app, fakeFile('scan.pdf', 2))).toBeNull();
+  });
+
+  it('has no Text when nothing was extracted', async () => {
+    const app = fakeApp({ 'scan.pdf': '%PDF-1.7 binary fattura' });
+
+    expect(await getFileText(app, fakeFile('scan.pdf'))).toBeNull();
   });
 });

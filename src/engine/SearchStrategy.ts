@@ -135,10 +135,9 @@ export class SearchStrategyFactory {
     }
 
     const searchIndex = SearchIndex.getInstance(app);
-    const hasExplicitFileTypes = parsed.fileTypes.length > 0;
 
-    // No explicit file type filter: the Search engine matches the candidates against the Index.
-    if (!hasExplicitFileTypes && searchIndex.isIndexReady()) {
+    // Filters only narrowed the candidates: the Search engine matches them whatever the filters were.
+    if (searchIndex.isIndexReady()) {
       const engine: SearchEngine = searchIndex;
       const matches = await engine.match(parsed.freeText, files);
 
