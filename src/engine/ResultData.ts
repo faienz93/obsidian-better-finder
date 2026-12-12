@@ -2,7 +2,8 @@ import { App, ListItemCache, TFile } from "obsidian";
 import { SearchOutcome } from "../Finder";
 import { ImagePreview } from "../component/ui/ImagePreview";
 import { getFileTags } from "./fileTags";
-import { isNote } from "./excalidraw";
+import { isNote } from "./file-type/excalidraw";
+import { showsOccurrences } from "./fileText";
 import { fileTypeIcon, FileTypeIcon } from "./fileTypeIcon";
 import { isDoneTask } from "./search-filters/TaskFilter";
 import { matchesTag } from "./search-filters/TagsFilter";
@@ -42,8 +43,7 @@ export function buildResultData(app: App, file: TFile, outcome: SearchOutcome): 
   const { parsed } = outcome;
   const tags = getFileTags(file, app);
   const searchedTags = tags.filter(tag => parsed.tags.some(queryTag => matchesTag(tag, queryTag)));
-  // A drawing's text is its encoded scene: it shows its Preview, never Occurrences.
-  const snippetWords = isNote(app, file) ? outcome.matchedWords.get(file.path) ?? [] : [];
+  const snippetWords = showsOccurrences(app, file) ? outcome.matchedWords.get(file.path) ?? [] : [];
   const tasks = parsed.taskFilter ? tasksOf(app, file) : [];
   const taskLines = isNote(app, file) && parsed.taskFilter ? pickTaskLines(tasks, parsed.taskFilter) : [];
   const highlightCriterion = isNote(app, file) ? parsed.highlightFilter : undefined;

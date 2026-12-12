@@ -1,4 +1,4 @@
-import { isDrawingDataExposed } from "../src/engine/excalidraw";
+import { isDrawingDataExposed } from "../src/engine/file-type/excalidraw";
 
 const drawing = (beforeDrawing: string, block = 'json') => [
   '---', 'excalidraw-plugin: parsed', '---', '',

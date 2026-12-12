@@ -1,5 +1,7 @@
+import { getFileText } from "../src/engine/fileText";
 import { bodyText, findOccurrences, HighlightPassage, Passage } from "../src/engine/occurrences";
 import { HighlightCriterion } from "../src/engine/search-filters/types";
+import { fakeApp, fakeFile } from "./helpers/fakeVault";
 
 /** A passage as the user reads it: searched words in [brackets], cut context as an ellipsis. */
 function show(passage: Passage): string {
@@ -282,5 +284,26 @@ describe('bodyText: Highlights under the highlight filter', () => {
 
   it('shows no Highlight without an emoji under a colour key', () => {
     expect(bodyText('a ==kafka== note', [], [], { colours: ['red'] }).highlights).toEqual([]);
+  });
+});
+
+describe('findOccurrences on the Text of a canvas', () => {
+  it('gives passages from the node text, never JSON syntax', async () => {
+    const board = {
+      nodes: [
+        { id: 'a1', type: 'text', text: 'ciao a tutti', color: '1', x: 0, y: 0 },
+        { id: 'g1', type: 'group', label: 'Saluti: ciao', x: 0, y: 0 },
+        { id: 'f1', type: 'file', file: 'ciao.md', x: 0, y: 0 },
+      ],
+      edges: [{ id: 'e1', fromNode: 'a1', toNode: 'g1', label: 'dice ciao' }],
+    };
+    const app = fakeApp({ 'board.canvas': JSON.stringify(board) });
+    const text = await getFileText(app, fakeFile('board.canvas'));
+
+    expect(findOccurrences(text ?? '', ['ciao']).map(show)).toEqual([
+      '[ciao] a tutti',
+      'Saluti: [ciao]',
+      'dice [ciao]',
+    ]);
   });
 });

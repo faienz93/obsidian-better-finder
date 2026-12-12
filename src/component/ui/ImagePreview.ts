@@ -1,6 +1,6 @@
 import { App, Component, TFile, MarkdownRenderer, setIcon } from "obsidian";
 import { XbergExtractor } from "../../engine/XbergExtractor";
-import { isDrawingDataExposed, isExcalidraw } from "../../engine/excalidraw";
+import { isDrawingDataExposed, isExcalidraw } from "../../engine/file-type/excalidraw";
 import { i18n } from "../../const";
 import { CodePreview } from "./CodePreview";
 import { PdfPreview } from "./PdfPreview";
@@ -18,14 +18,15 @@ export class ImagePreview {
 
   /**
    * The single answer to "does this file get a Preview?", shared by every UI.
-   * A note showing a Snippet gets none: the Snippet already shows its content.
+   * A file showing Occurrences gets none: they already show its content.
    */
   public static hasPreview(app: App, file: TFile, options: { hasSnippet: boolean }): boolean {
     const ext = file.extension.toLowerCase();
 
-    if (ext === 'md') {
-      return isExcalidraw(app, file) || !options.hasSnippet;
-    }
+    // A Card offers the Preview on request, in place of the Occurrences.
+    if (options.hasSnippet && !isExcalidraw(app, file)) return false;
+
+    if (ext === 'md') return true;
 
     return EMBED_EXTENSIONS.includes(ext) || ext === 'json' || ext in OFFICE_ICONS;
   }

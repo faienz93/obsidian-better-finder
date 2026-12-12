@@ -146,7 +146,7 @@ export class Body {
       return { drawn: true, occurrencesOrHighlights: false };
     }
 
-    // The Data asks for text only from notes, which always have a Text.
+    // The Data asks for text only from files that show Occurrences, which always have a Text.
     if (text === null) return { drawn: false, occurrencesOrHighlights: false };
 
     // A Card scrolls, so it leaves no Highlight or task line out.

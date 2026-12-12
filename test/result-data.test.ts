@@ -271,6 +271,17 @@ describe('buildResultData: what a result shows for a query', () => {
       expect(data.offersPreview).toBe(false);
     });
 
+    it('a canvas found by free text shows the Occurrences of its node text and offers its Preview on request', async () => {
+      const board = { nodes: [{ id: 'a1', type: 'text', text: 'ciao a tutti', x: 0, y: 0 }], edges: [] };
+      const app = fakeApp({ 'board.canvas': { content: JSON.stringify(board) } });
+
+      const data = (await search(app, 'ciao', { withIndex: true })).get('board.canvas');
+
+      expect(data?.snippetWords).toEqual(['ciao']);
+      expect(data?.renderPreview).toBe(false);
+      expect(data?.offersPreview).toBe(true);
+    });
+
     it('a non-markdown file found by free text shows its Preview, not Occurrences', async () => {
       const app = fakeApp({ 'ciao-diagram.png': {} });
 

@@ -56,12 +56,12 @@ export class SearchIndex implements CommonCache, SearchEngine {
     return SearchIndex._instance;
   }
 
-  /** Builds the initial index of every markdown file, in batches so the UI is not blocked. */
+  /** Builds the initial index of every file with a Text, in batches so the UI is not blocked. */
   async buildIndex(): Promise<void> {
-    const files = this.app.vault.getMarkdownFiles();
+    const files = this.app.vault.getFiles().filter(hasText);
     const BATCH_SIZE = 100;
 
-    console.log(`[SearchIndex] Building index for ${files.length} markdown files...`);
+    console.log(`[SearchIndex] Building index for ${files.length} files...`);
     const startTime = Date.now();
 
     const notice = new Notice(`Indexing ${files.length} files...`, 0);

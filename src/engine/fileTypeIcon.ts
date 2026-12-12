@@ -1,5 +1,5 @@
 import { App, TFile } from "obsidian";
-import { isExcalidraw } from "./excalidraw";
+import { isExcalidraw } from "./file-type/excalidraw";
 
 /** The Obsidian (Lucide) icon a result shows for its file type, and the text its tooltip shows. */
 export interface FileTypeIcon {
