@@ -1,5 +1,6 @@
 import { App, TFile } from "obsidian";
 import { CommonCache } from "./CommonCache";
+import { isCanvas } from "./file-type/canvas";
 import { getFileText } from "./fileText";
 
 interface CanvasTagEntry {
@@ -30,7 +31,7 @@ export class CanvasTagCache implements CommonCache {
   }
 
   async buildCache(): Promise<void> {
-    const canvases = this.app.vault.getFiles().filter(f => f.extension === 'canvas');
+    const canvases = this.app.vault.getFiles().filter(isCanvas);
 
     for (const file of canvases) {
       await this.updateFile(file);
@@ -38,7 +39,7 @@ export class CanvasTagCache implements CommonCache {
   }
 
   async updateFile(file: TFile): Promise<void> {
-    if (file.extension !== 'canvas') return;
+    if (!isCanvas(file)) return;
 
     try {
       const text = await getFileText(this.app, file);
@@ -62,7 +63,7 @@ export class CanvasTagCache implements CommonCache {
   // --- CommonCache ---
 
   handles(file: TFile): boolean {
-    return file.extension === 'canvas';
+    return isCanvas(file);
   }
 
   async onCreate(file: TFile): Promise<void> {
