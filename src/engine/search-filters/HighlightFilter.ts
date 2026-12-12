@@ -1,6 +1,7 @@
 import { App, TFile } from "obsidian";
 import { escapeRegExp } from "../escapeRegExp";
 import { isNote } from "../excalidraw";
+import { getFileText } from "../fileText";
 import { HighlightColour, HighlightCriterion, QueryReader, QueryToken } from "./types";
 
 /** One Highlight of a note: the line it sits on and the text between its `==` marks. */
@@ -142,9 +143,9 @@ export class HighlightFilter extends QueryReader<'highlightFilter'> {
     const notes = files.filter(file => isNote(app, file));
     const kept = await Promise.all(notes.map(async (file) => {
       try {
-        const content = await app.vault.cachedRead(file);
+        const text = await getFileText(app, file);
 
-        return highlightsIn(content).some(highlight => matchesHighlight(highlight, criterion));
+        return text !== null && highlightsIn(text).some(highlight => matchesHighlight(highlight, criterion));
       } catch {
         // Unreadable file: skip it.
         return false;

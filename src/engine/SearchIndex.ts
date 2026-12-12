@@ -2,6 +2,8 @@ import { App, TFile, Notice } from "obsidian";
 import MiniSearch from 'minisearch';
 import { CommonCache } from "./CommonCache";
 import { escapeRegExp } from "./escapeRegExp";
+import { getFileText, hasText } from "./fileText";
+import { FreeTextMatch, freeTextWords, SearchEngine } from "./SearchEngine";
 
 // The first 10 000 characters are enough to find most notes, and keep indexing fast.
 const MAX_CONTENT_LENGTH = 10000;
@@ -9,7 +11,7 @@ const MAX_CONTENT_LENGTH = 10000;
 interface IndexedDocument {
   id: string;           // file.path
   basename: string;     // file.basename (weighted high in the ranking)
-  content: string;      // file content (first MAX_CONTENT_LENGTH characters)
+  content: string;      // the file's Text (first MAX_CONTENT_LENGTH characters)
   mtime: number;        // to track changes
   extension: string;    // for future filters
 }
@@ -20,7 +22,7 @@ export interface IndexResult {
   terms: string[];
 }
 
-export class SearchIndex implements CommonCache {
+export class SearchIndex implements CommonCache, SearchEngine {
   private miniSearch: MiniSearch<IndexedDocument>;
   private app: App;
   private indexedPaths = new Set<string>();
@@ -105,10 +107,11 @@ export class SearchIndex implements CommonCache {
   }
 
   private async indexFile(file: TFile): Promise<IndexedDocument | null> {
-    if (file.extension !== 'md') return null;
-
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = await getFileText(this.app, file);
+
+      if (content === null) return null;
+
       const doc: IndexedDocument = {
         id: file.path,
         basename: file.basename,
@@ -161,9 +164,26 @@ export class SearchIndex implements CommonCache {
     }
   }
 
+  /**
+   * The candidate files whose title or Text holds the free text, ranked by MiniSearch. A candidate
+   * the Index does not hold, because it has no Text, is matched on its title alone, after them.
+   */
+  async match(freeText: string, files: TFile[]): Promise<FreeTextMatch[]> {
+    const candidatePaths = new Set(files.map(f => f.path));
+    const indexed = this.search(freeText)
+      .filter(r => candidatePaths.has(r.file.path))
+      .map(r => ({ file: r.file, words: r.terms }));
+    const foundPaths = new Set(indexed.map(m => m.file.path));
+    const withoutText = files.filter(f => !hasText(f) && !foundPaths.has(f.path));
+    const words = freeTextWords(freeText);
+    const byTitle = this.searchInTitlesWithoutIndex(freeText, withoutText).map(file => ({ file, words }));
+
+    return [...indexed, ...byTitle];
+  }
+
   /** Re-indexes one file when it changes. */
   async updateFile(file: TFile): Promise<void> {
-    if (file.extension !== 'md') return;
+    if (!hasText(file)) return;
 
     try {
       if (this.indexedPaths.has(file.path)) {
@@ -206,12 +226,12 @@ export class SearchIndex implements CommonCache {
   // --- CommonCache ---
 
   /**
-   * The index holds markdown plus the external documents other caches hand it
-   * (PDF, OCR), so on delete and rename it must also clean up the non-markdown
-   * paths it indexed.
+   * The index holds every file with a Text plus the external documents other
+   * caches hand it (PDF, OCR), so on delete and rename it must also clean up
+   * the other paths it indexed.
    */
   handles(file: TFile, oldPath?: string): boolean {
-    if (file.extension === 'md') return true;
+    if (hasText(file)) return true;
 
     // On rename the new path is not indexed yet: the old one is what tells us
     // the file is ours.
@@ -231,11 +251,12 @@ export class SearchIndex implements CommonCache {
   }
 
   /**
-   * Markdown is re-read; external documents are only dropped from the old path,
-   * because their text lives in the cache that produced it, which re-adds them.
+   * A file with a Text is re-read; external documents are only dropped from the
+   * old path, because their text lives in the cache that produced it, which
+   * re-adds them.
    */
   async onRename(file: TFile, oldPath: string): Promise<void> {
-    if (file.extension === 'md') {
+    if (hasText(file)) {
       await this.renameFile(file, oldPath);
 
       return;
@@ -301,17 +322,15 @@ export class SearchIndex implements CommonCache {
           score += 10;
         }
 
-        // For markdown files, search in content
-        if (file.extension === 'md') {
-          try {
-            const content = await this.app.vault.cachedRead(file);
-            const lowerContent = content.toLowerCase();
-            const occurrences = (lowerContent.match(contentRegex) || []).length;
+        // Files with a Text: search in it
+        try {
+          const text = await getFileText(this.app, file);
 
-            score += occurrences;
-          } catch (error) {
-            console.error(`Error reading file ${file.path}:`, error);
+          if (text !== null) {
+            score += (text.toLowerCase().match(contentRegex) || []).length;
           }
+        } catch (error) {
+          console.error(`Error reading file ${file.path}:`, error);
         }
 
         return { file, score };

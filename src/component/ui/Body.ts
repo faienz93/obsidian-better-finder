@@ -1,6 +1,7 @@
 import { App, Component, setIcon } from "obsidian";
 import { i18n } from "../../const";
 import { ResultData } from "../../engine/ResultData";
+import { getFileText } from "../../engine/fileText";
 import { bodyText, HighlightPassage, MAX_HIGHLIGHTS, MAX_TASK_LINES, Passage, TaskText } from "../../engine/occurrences";
 import { ModalItem } from "../Modal/ModalItem";
 import { ImagePreview } from "./ImagePreview";
@@ -135,20 +136,23 @@ export class Body {
     el: HTMLElement,
     layout: BodyLayout
   ): Promise<{ drawn: boolean; occurrencesOrHighlights: boolean }> {
-    let content: string;
+    let text: string | null;
 
     try {
-      content = await this.app.vault.cachedRead(data.file);
+      text = await getFileText(this.app, data.file);
     } catch {
       // An unreadable file keeps its title and metadata: the result is still valid. No Preview
       // either, since it would read the same file.
       return { drawn: true, occurrencesOrHighlights: false };
     }
 
+    // The Data asks for text only from notes, which always have a Text.
+    if (text === null) return { drawn: false, occurrencesOrHighlights: false };
+
     // A Card scrolls, so it leaves no Highlight or task line out.
     const scrolls = layout === 'card';
     const { highlights, hiddenHighlights, passages, tasks, hiddenTasks } = bodyText(
-      content,
+      text,
       data.snippetWords,
       data.taskLines,
       data.highlightCriterion,

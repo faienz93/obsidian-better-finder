@@ -1,6 +1,7 @@
 import { App, TFile } from "obsidian";
 import { HintsType } from "src/component/ui/HintBar";
 import { SearchIndex } from "./SearchIndex";
+import { freeTextWords, SearchEngine } from "./SearchEngine";
 import {
   ParsedQuery, QueryField, QueryReader, QueryToken, Narrowing,
   TagsFilter, ModifiedFilter, CreatedFilter,
@@ -138,26 +139,21 @@ export class SearchStrategyFactory {
 
     const searchIndex = SearchIndex.getInstance(app);
     const hasExplicitFileTypes = parsed.fileTypes.length > 0;
-    const freeTextWords = [...new Set(parsed.freeText.toLowerCase().split(/\s+/))];
 
-    // No explicit file type filter: MiniSearch (markdown plus external documents such as
-    // PDF/OCR), plus a basename search for the files it did not index.
+    // No explicit file type filter: the Search engine matches the candidates against the Index.
     if (!hasExplicitFileTypes && searchIndex.isIndexReady()) {
-      const candidatePaths = new Set(files.map(f => f.path));
-      const indexResults = searchIndex.search(parsed.freeText).filter(r => candidatePaths.has(r.file.path));
-      const foundPaths = new Set(indexResults.map(r => r.file.path));
-      const remainingNonMd = files.filter(f => f.extension !== 'md' && !foundPaths.has(f.path));
-      const otherResults = searchIndex.searchInTitlesWithoutIndex(parsed.freeText, remainingNonMd);
-      const matchedWords = new Map<string, string[]>(indexResults.map(r => [r.file.path, r.terms]));
+      const engine: SearchEngine = searchIndex;
+      const matches = await engine.match(parsed.freeText, files);
 
-      otherResults.forEach(f => matchedWords.set(f.path, freeTextWords));
-
-      return { files: [...indexResults.map(r => r.file), ...otherResults], matchedWords };
+      return {
+        files: matches.map(m => m.file),
+        matchedWords: new Map<string, string[]>(matches.map(m => [m.file.path, m.words])),
+      };
     }
 
     const found = await searchIndex.searchFilesWithoutIndex(parsed.freeText, files);
 
-    return { files: found, matchedWords: new Map<string, string[]>(found.map(f => [f.path, freeTextWords])) };
+    return { files: found, matchedWords: new Map<string, string[]>(found.map(f => [f.path, freeTextWords(parsed.freeText)])) };
   }
 
   parse(input: string): ParsedQuery {
