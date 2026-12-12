@@ -9,31 +9,23 @@ import { isDoneTask } from "./search-filters/TaskFilter";
 import { matchesTag } from "./search-filters/TagsFilter";
 import { HighlightCriterion, TaskStatus } from "./search-filters/types";
 
-/** What one result shows, decided once from the file and the whole query. */
 export interface ResultData {
   file: TFile;
   tags: string[];
-  /** The tags of `tags` the query asked for, nested ones included. */
   searchedTags: string[];
-  /** Undefined for a note; every other file type, Excalidraw drawings included, shows an icon next to the title. */
   typeIcon?: FileTypeIcon;
   taskInfo?: {
     done: number;
     total: number;
   };
   renderPreview?: boolean;
-  /** Words whose Occurrences the Body shows: the ones the search matched. Empty for no Occurrences. */
   snippetWords: string[];
-  /** With a task filter: the lines of the tasks it asked for, which the Body shows. */
   taskLines: TaskLine[];
-  /** With the highlight filter, for a note: which of its Highlights the Body shows. */
   highlightCriterion?: HighlightCriterion;
-  /** A Card showing Occurrences or Highlights offers a button that switches its Body to the Preview and back. */
   offersPreview: boolean;
 }
 
 export interface TaskLine {
-  /** Zero-based line of the note. */
   line: number;
   done: boolean;
 }

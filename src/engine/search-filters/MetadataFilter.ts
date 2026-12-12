@@ -40,7 +40,6 @@ export class MetadataFilter extends SearchFilter<'metadataFilters'> {
   }
 
   private matches(frontmatter: Record<string, unknown>, pair: MetadataPair): boolean {
-    // The key is looked up case-insensitively.
     const key = Object.keys(frontmatter).find(k => k.toLowerCase() === pair.key);
 
     if (!key) return false;

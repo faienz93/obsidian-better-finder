@@ -5,7 +5,6 @@ import { DateField, DateRange, DateValue, QueryToken, SearchFilter } from "./typ
 // Supported relative values: the single source of truth, also used by the sub-hint bar.
 export const DATE_VALUES = ['today', 'yesterday', 'this-week', 'last-week', 'this-month', 'last-month'] as const;
 
-// Recognised date values: relative keywords, YYYY-MM-DD / YYYY/MM/DD, YYYY.
 export const DATE_VALUE_PATTERN = `(?:${DATE_VALUES.join('|')}|\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d{4})`;
 
 /** Reads YYYY-MM-DD and YYYY/MM/DD. */

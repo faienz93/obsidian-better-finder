@@ -1,9 +1,5 @@
-// Evaluates JavaScript in the running Obsidian window over the Chrome DevTools Protocol.
-// Obsidian must be started with --remote-debugging-port (default 9222, override with OBSIDIAN_DEBUG_PORT).
-
 const port = process.env.OBSIDIAN_DEBUG_PORT ?? '9222';
 
-/** Resolves with the expression's value, awaiting it when it is a promise. Exits the process when Obsidian is unreachable. */
 export async function evaluate(expression) {
   let targets;
 

@@ -3,7 +3,6 @@ import { App, FileSystemAdapter, TFile } from "obsidian";
 import { SearchIndex } from "./SearchIndex";
 import { CommonCache } from "./CommonCache";
 
-// Extensions the extractor handles: PDF (native text), images (OCR), office documents.
 const PDF_EXTENSIONS = ['pdf'];
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 const OFFICE_EXTENSIONS = ['docx', 'xlsx'];
@@ -16,7 +15,6 @@ const BINARY_CANDIDATES = ['xberg', 'kreuzberg'];
 const EXTRACT_TIMEOUT_MS = 60_000;
 const MAX_TEXT_LENGTH = 10_000;
 
-// Persistent cache, relative to the vault root.
 const CACHE_PATH = '.obsidian/plugins/obsidian-better-finder/xberg-cache.json';
 
 interface CacheEntry {
@@ -32,7 +30,7 @@ interface CacheEntry {
 export class XbergExtractor implements CommonCache {
   private static _instance: XbergExtractor | null;
   private app: App;
-  private binary: string | null | undefined; // undefined = not detected yet
+  private binary: string | null | undefined;
   private cache = new Map<string, CacheEntry>();
   // In-flight extractions by path: saving a file twice in a row must not spawn
   // two OCR processes (the mtime cache only helps once the first one is done).
@@ -51,7 +49,6 @@ export class XbergExtractor implements CommonCache {
     return XbergExtractor._instance;
   }
 
-  /** Detects the CLI binary, once. null = not available. */
   async detectBinary(): Promise<string | null> {
     if (this.binary !== undefined) return this.binary;
 
@@ -100,7 +97,6 @@ export class XbergExtractor implements CommonCache {
     console.log(`[XbergExtractor] Indexed ${files.length} PDF/image files`);
   }
 
-  /** (Re)indexes one file, from the vault events. */
   async indexFile(file: TFile): Promise<void> {
     if (!this.handles(file)) return;
 
@@ -115,8 +111,6 @@ export class XbergExtractor implements CommonCache {
       this.scheduleSaveCache();
     }
   }
-
-  // --- CommonCache ---
 
   /** Extraction takes up to 60s: it must not block the event handler. */
   readonly deferred = true;
@@ -168,10 +162,6 @@ export class XbergExtractor implements CommonCache {
     SearchIndex.getInstance(this.app).addExternalDocument(file, entry.text);
   }
 
-  /**
-   * A file's extracted text, for text Previews.
-   * null if the binary is missing or the extension is not supported.
-   */
   async getText(file: TFile): Promise<string | null> {
     if (!this.handles(file)) return null;
 
@@ -186,7 +176,6 @@ export class XbergExtractor implements CommonCache {
     return text;
   }
 
-  /** Extracts the text: mtime cache plus dedup of concurrent extractions. */
   private async extractText(file: TFile): Promise<string | null> {
     const cached = this.cache.get(file.path);
 

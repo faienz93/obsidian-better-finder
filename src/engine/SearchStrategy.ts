@@ -10,17 +10,14 @@ import {
   NegationFilter, MetadataFilter,
 } from "./search-filters";
 
-// Re-exported for the files that import them from here.
 export type { ParsedQuery, DateRange, TaskStatus, HighlightCriterion, HighlightColour } from "./search-filters";
 export { SearchFilter } from "./search-filters";
 
-/** Files the free text kept, with the words that made each one match, keyed by path. */
 export interface FreeTextResults {
   files: TFile[];
   matchedWords: Map<string, string[]>;
 }
 
-// A word, or a quoted run that may hold spaces, with whatever is glued to it: highlight:"two words".
 const TOKEN = /(?:[^\s"]+|"[^"]*"?)+/g;
 const KEY_VALUE = /^([a-zA-Z][\w-]*):([\s\S]*)$/;
 

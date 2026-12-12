@@ -30,11 +30,11 @@ export interface CanvasNode {
 
 export interface CanvasEdge {
   label?: unknown;
-}/** A canvas is a `.canvas` file, in any case. */
+}
 
 export function isCanvas(file: TFile): boolean {
   return file.extension.toLowerCase() === 'canvas';
-}/** The words a person wrote on one node: a text node's text, a group's label. */
+}
 
 export function nodeText(node: CanvasNode): unknown {
   if (node?.type === 'text') return node.text;

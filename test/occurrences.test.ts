@@ -3,7 +3,6 @@ import { bodyText, findOccurrences, HighlightPassage, Passage } from "../src/eng
 import { HighlightCriterion } from "../src/engine/search-filters/types";
 import { fakeApp, fakeFile } from "./helpers/fakeVault";
 
-/** A passage as the user reads it: searched words in [brackets], cut context as an ellipsis. */
 function show(passage: Passage): string {
   let out = '';
   let pos = 0;

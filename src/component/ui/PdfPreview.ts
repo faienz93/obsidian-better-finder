@@ -26,13 +26,11 @@ export class PdfPreview {
     return PdfPreview._instance;
   }
 
-  /** Stops the shared worker; called when the plugin unloads. */
   public static dispose(): void {
     PdfPreview._instance?.worker?.destroy();
     PdfPreview._instance = null;
   }
 
-  /** Resolves once the page is drawn, or at once if `containerEl` left the page before its turn. */
   public draw(file: TFile, containerEl: HTMLElement): Promise<void> {
     return this.queue.add(() => this.drawFirstPage(file, containerEl), () => containerEl.isConnected);
   }

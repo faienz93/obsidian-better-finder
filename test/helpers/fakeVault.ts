@@ -28,10 +28,6 @@ export function fakeFile(path: string, mtime = 0): TFile {
   });
 }
 
-/**
- * An App over the files keyed by path in `vault`. It covers what search reaches, including the
- * canvas tag cache, which reads `.canvas` files through `cachedRead` the first time a Filter asks.
- */
 export function fakeApp(vault: Record<string, FakeNote | string>, commands: Command[] = []): App {
   const notes = new Map(Object.entries(vault).map(([path, note]) => [path, toNote(note)]));
   const files = [...notes].map(([path, note]) => fakeFile(path, note.mtime));
@@ -53,7 +49,6 @@ export function fakeApp(vault: Record<string, FakeNote | string>, commands: Comm
   return app;
 }
 
-/** What a fake Vault holds behind its App: the contents by path, and the files `getFiles` returns. */
 interface FakeVaultState {
   notes: Map<string, FakeNote>;
   files: TFile[];
@@ -73,10 +68,6 @@ function vaultOf(app: App): FakeVaultState {
   return vault;
 }
 
-/**
- * Creates or overwrites a file of a fake Vault and returns it, as the Vault would hand it to an
- * event handler. Overwriting keeps the same TFile, with the new mtime.
- */
 export function writeFakeFile(app: App, path: string, note: FakeNote | string): TFile {
   const { notes, files } = vaultOf(app);
   const value = toNote(note);
@@ -97,7 +88,6 @@ export function writeFakeFile(app: App, path: string, note: FakeNote | string): 
   return file;
 }
 
-/** Removes a file from a fake Vault and returns it, as the Vault would hand it to an event handler. */
 export function deleteFakeFile(app: App, path: string): TFile {
   const { notes, files } = vaultOf(app);
   const index = files.findIndex(f => f.path === path);

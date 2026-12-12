@@ -36,20 +36,16 @@ export default class ObsidianBetterFinder extends Plugin {
 
     await this.loadSettings();
 
-    // Search history: load the saved entries and wire up persistence.
     SearchHistory.getInstance().init(this.settings.searchHistory, (entries) => {
       this.settings.searchHistory = entries;
       this.saveSettings().catch(console.error);
     });
 
-    // Register the FinderView
     this.registerView(FINDER_VIEW_TYPE, (leaf) => new FinderMoodboard(leaf));
 
     this.addCommand({
       id: 'obsidian-better-finder-open-modal',
       name: 'Open Better Finder Modal',
-      // Hot key
-      // hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'a' }],
       callback: () => {
         new FinderModal(this.app).open();
       }
@@ -61,32 +57,24 @@ export default class ObsidianBetterFinder extends Plugin {
       callback: () => this.activateFinderView()
     });
 
-    // Add ribbon icon in the left sidebar (if enabled in settings)
     if (this.settings.showRibbonIcon) {
       this.addRibbonIconEl();
     }
 
-    // This adds a settings tab so the user can configure various aspects of the plugin
     this.addSettingTab(new FinderSetting(this.app, this));
 
     this.app.workspace.onLayoutReady(async () => {
       this.searchIndex = SearchIndex.getInstance(this.app);
       await this.searchIndex.buildIndex();
 
-      // Tags inside canvases, which never reach the metadataCache.
       const canvasTagCache = CanvasTagCache.getInstance(this.app);
 
       await canvasTagCache.buildCache();
 
-      // PDF/OCR extraction through Xberg runs in the background and does not block startup.
-      // Without the binary installed, the extractor disables itself.
       const xbergExtractor = XbergExtractor.getInstance(this.app);
 
       xbergExtractor.indexAll().catch(console.error);
 
-      // The three common caches share one interface (src/engine/CommonCache.ts),
-      // so the handlers below no longer know which extension belongs to whom:
-      // handles() decides. Adding a cache means adding it to this list.
       // Order is not significant — on rename the index discards the old path
       // while the extractor re-adds the new one, different keys that commute.
       const caches: CommonCache[] = [this.searchIndex, canvasTagCache, xbergExtractor];

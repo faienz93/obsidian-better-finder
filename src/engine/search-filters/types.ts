@@ -17,13 +17,8 @@ export interface ParsedQuery {
   freeText: string;
 }
 
-/** The ParsedQuery fields that Filters fill. */
 export type QueryField = Exclude<keyof ParsedQuery, 'rawInput' | 'isCommandMode' | 'commandText' | 'freeText'>;
 
-/**
- * One token of a Query as a Filter receives it: the key or prefix that claimed it (empty for a bare
- * keyword) and what follows, without quotes.
- */
 export interface QueryToken {
   key: string;
   value: string;
@@ -41,9 +36,7 @@ export abstract class QueryReader<K extends QueryField> implements HintsType {
   readonly prefix: string = '';
   readonly keys: readonly string[] = [];
   readonly keywords: readonly string[] = [];
-  /** Whether a bare `key:` takes the next free word of the Query as its value. */
   readonly takesValue: boolean = false;
-  /** Whether a bare `key:` with no value to take still counts, as `highlight:` alone does. */
   readonly valueOptional: boolean = false;
 
   /** Whether `value` is one this Filter can read; a claimed key with a value it refuses is dropped. */
@@ -51,10 +44,8 @@ export abstract class QueryReader<K extends QueryField> implements HintsType {
     return true;
   }
 
-  /** The field once `token` is read into it. */
   abstract read(token: QueryToken, current: ParsedQuery[K]): ParsedQuery[K];
 
-  /** What of `token` stays in the free text. */
   freeTextOf(_token: QueryToken): string {
     return '';
   }
@@ -66,7 +57,6 @@ export interface Narrowing<K extends QueryField> {
   filter(files: TFile[], value: ParsedQuery[K], app: App): TFile[];
 }
 
-/** A Filter that both reads its tokens and narrows by the field they fill. */
 export abstract class SearchFilter<K extends QueryField> extends QueryReader<K> implements Narrowing<K> {
   abstract filter(files: TFile[], value: ParsedQuery[K], app: App): TFile[];
 }

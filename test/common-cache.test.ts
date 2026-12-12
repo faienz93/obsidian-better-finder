@@ -27,7 +27,6 @@ afterAll(() => {
   delete (globalThis as any).window;
 });
 
-/** App with fake contents for cachedRead and a non-FileSystemAdapter adapter. */
 function fakeApp(contentByPath: Record<string, string> = {}): App {
   return {
     vault: {
@@ -73,7 +72,6 @@ describe('XbergExtractor.onDelete (bug: the entry was orphaned)', () => {
     const extractor = XbergExtractor.getInstance(fakeApp());
     const file = fakeFile('report.pdf', 'pdf');
 
-    // Simulate an extraction that already happened.
     (extractor as any).cache.set(file.path, { mtime: 0, text: 'testo estratto' });
 
     await extractor.onDelete(file);
@@ -142,7 +140,6 @@ describe('SearchIndex as a common cache', () => {
     // stay in forever.
     expect(index.handles(fakeFile('nuovo.pdf', 'pdf'), 'vecchio.pdf')).toBe(true);
 
-    // A non-markdown that was never indexed stays out.
     expect(index.handles(fakeFile('altro.pdf', 'pdf'), 'mai-visto.pdf')).toBe(false);
   });
 
@@ -204,7 +201,6 @@ describe('Renaming a PDF: the full trip through the registry', () => {
     const index = SearchIndex.getInstance(app);
     const extractor = XbergExtractor.getInstance(app);
 
-    // Starting state: the PDF has been extracted and indexed.
     index.addExternalDocument(fakeFile('vecchio.pdf', 'pdf'), 'quarterly report');
     (extractor as any).cache.set('vecchio.pdf', { mtime: 0, text: 'quarterly report' });
 
@@ -212,7 +208,6 @@ describe('Renaming a PDF: the full trip through the registry', () => {
 
     await dispatchRename([index, extractor], fakeFile('nuovo.pdf', 'pdf'), 'vecchio.pdf');
 
-    // Nothing lost or duplicated: one out, one in.
     expect(index.getStats().total).toBe(before);
     expect((index as any).indexedPaths.has('vecchio.pdf')).toBe(false);
     expect((index as any).indexedPaths.has('nuovo.pdf')).toBe(true);

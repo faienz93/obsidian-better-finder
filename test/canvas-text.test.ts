@@ -17,7 +17,6 @@ function canvas(data: { nodes?: object[]; edges?: object[] }): string {
   return JSON.stringify({ nodes: [], edges: [], ...data });
 }
 
-/** Builds the common caches as main.ts does at startup, then runs the Query. */
 async function search(vault: Record<string, string>, query: string): Promise<string[]> {
   resetCommonCaches();
   const app = fakeApp(vault);

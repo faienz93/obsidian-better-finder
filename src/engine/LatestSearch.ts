@@ -39,7 +39,6 @@ export class LatestSearch<T = SearchOutcome> {
     });
   }
 
-  /** Supersedes the pending and in-flight search, e.g. when the UI closes. */
   cancel(): void {
     if (this.timer !== null) {
       window.clearTimeout(this.timer);

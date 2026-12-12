@@ -9,14 +9,13 @@ import { FreeTextMatch, freeTextWords, SearchEngine } from "./SearchEngine";
 const MAX_CONTENT_LENGTH = 10000;
 
 interface IndexedDocument {
-  id: string;           // file.path
-  basename: string;     // file.basename (weighted high in the ranking)
-  content: string;      // the file's Text (first MAX_CONTENT_LENGTH characters)
-  mtime: number;        // to track changes
-  extension: string;    // for future filters
+  id: string;
+  basename: string;
+  content: string;
+  mtime: number;
+  extension: string;
 }
 
-/** A file the Index found, with the document terms MiniSearch matched in it. */
 export interface IndexResult {
   file: TFile;
   terms: string[];
@@ -36,14 +35,14 @@ export class SearchIndex implements CommonCache, SearchEngine {
       fields: ['basename', 'content'],
       storeFields: ['id', 'mtime', 'extension'],
       searchOptions: {
-        boost: { basename: 5 },         // The title weighs 5x the content
+        boost: { basename: 5 },
         // Fuzzy only on long terms: on short words it gives false positives
         // ("Bacca" → "becca"). See bug B1.
         fuzzy: (term) => term.length >= 6 ? 0.2 : false,
         // Prefix only on the last token: the user is still typing it; the
         // previous ones are complete words.
         prefix: (term, index, terms) => index === terms.length - 1,
-        combineWith: 'AND'              // Every word must be present
+        combineWith: 'AND'
       }
     });
   }
@@ -56,7 +55,6 @@ export class SearchIndex implements CommonCache, SearchEngine {
     return SearchIndex._instance;
   }
 
-  /** Builds the initial index of every file with a Text, in batches so the UI is not blocked. */
   async buildIndex(): Promise<void> {
     const files = this.app.vault.getFiles().filter(hasText);
     const BATCH_SIZE = 100;

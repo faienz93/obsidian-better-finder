@@ -29,7 +29,6 @@ export class FinderMoodboard extends ItemView {
     super(leaf);
     this.core = new Finder(this.app);
     this.latestSearch = new LatestSearch(this.core);
-    // Joins the navigation history: after a file opens in the same leaf, "back" returns here.
     this.navigation = true;
   }
 
@@ -80,14 +79,12 @@ export class FinderMoodboard extends ItemView {
 
       this.onSearch();
     });
-    // The x starts over: ↑ goes back to the latest search again.
     this.searchBar.onClear(() => {
       this.historyIndex = -1;
     });
     this.attachHistoryNavigation();
   }
 
-  /** ↑/↓ walk the search history, terminal style. */
   private attachHistoryNavigation(): void {
     this.searchBar.getInputEl().addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;

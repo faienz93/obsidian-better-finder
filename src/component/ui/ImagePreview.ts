@@ -14,7 +14,7 @@ const OFFICE_ICONS: Record<string, string> = {
 const EMBED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'canvas', 'pdf'];
 
 export class ImagePreview {
-  constructor(private app: App, private component: Component) {}
+  constructor(private app: App, private component: Component) { }
 
   /**
    * The single answer to "does this file get a Preview?", shared by every UI.
@@ -23,7 +23,6 @@ export class ImagePreview {
   public static hasPreview(app: App, file: TFile, options: { hasSnippet: boolean }): boolean {
     const ext = file.extension.toLowerCase();
 
-    // A Card offers the Preview on request, in place of the Occurrences.
     if (options.hasSnippet && !isExcalidraw(app, file)) return false;
 
     if (ext === 'md') return true;
@@ -36,7 +35,6 @@ export class ImagePreview {
     const ext = file.extension.toLowerCase();
 
     try {
-      // Excalidraw drawings are .md files but render as an embed, like images.
       if (ext === 'md' && !isExcalidraw(this.app, file)) {
         const rawContent = await this.app.vault.cachedRead(file);
         const cleaned = rawContent.replace(/^---[\s\S]*?---\n?/, '').slice(0, 500);

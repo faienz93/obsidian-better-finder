@@ -1,7 +1,6 @@
 import { App, TFile } from "obsidian";
 import { QueryToken, SearchFilter, TaskStatus } from "./types";
 
-/** A checkbox counts as done when Obsidian reports its status char as `x` or `X`. */
 export function isDoneTask(task: string | undefined): boolean {
   return task === 'x' || task === 'X';
 }

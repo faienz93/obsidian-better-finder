@@ -22,13 +22,8 @@ const KEYWORD_EXTENSIONS: Record<string, string[]> = {
   base: ['base'],
 };
 
-// What may follow the "-": a file type keyword, a literal extension or a tag.
 const NEGATED = /^#?[\w/-]+$/;
 
-/**
- * Exclusion: "-x" removes matches from the results.
- * First iteration: file types (keyword or literal extension) and tags.
- */
 export class NegationFilter extends SearchFilter<'negations'> {
   readonly label = '-';
   readonly desc = i18n.exclude;

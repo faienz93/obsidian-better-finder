@@ -6,10 +6,6 @@ import { HintsType } from "./component/ui/HintBar";
 
 export type SearchResult = TFile | Command;
 
-/**
- * What one search settled on: the query it parsed, its results, and the words that made each file
- * match, keyed by path. Files found without free text have no entry.
- */
 export interface SearchOutcome {
   parsed: ParsedQuery;
   results: SearchResult[];
@@ -33,7 +29,7 @@ export class Finder {
 
   constructor(app: App) {
     this.app = app;
-    this.allFiles = app.vault.getFiles(); // Every file, not only markdown
+    this.allFiles = app.vault.getFiles();
 
     const markDirty = () => { this.filesDirty = true; };
 
@@ -44,7 +40,6 @@ export class Finder {
     );
   }
 
-  /** Releases the vault listeners. Call it when the owning Modal or Moodboard closes. */
   dispose(): void {
     for (const ref of this.vaultEventRefs) {
       this.app.vault.offref(ref);
@@ -84,7 +79,6 @@ export class Finder {
   async getResults(query: string): Promise<SearchOutcome> {
     const parsed = this.factory.parse(query);
 
-    // Command mode: early return
     if (parsed.isCommandMode) {
       return { parsed, results: this.getCommandSuggestions(parsed.commandText || ''), matchedWords: new Map() };
     }
@@ -95,7 +89,6 @@ export class Finder {
     return { parsed, results: this.dedupeByPath(files), matchedWords };
   }
 
-  /** Drops duplicates, keeping the first one, which ranks highest. */
   private dedupeByPath(files: TFile[]): TFile[] {
     const seen = new Set<string>();
 
@@ -135,7 +128,6 @@ export class Finder {
     }
   }
 
-  /** Writes the current results to a markdown note (wikilinks plus metadata). */
   async exportResults(results: SearchResult[], query: string): Promise<void> {
     const files = results.filter((r): r is TFile => !isCommand(r));
 

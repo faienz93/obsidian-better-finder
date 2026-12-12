@@ -16,7 +16,6 @@ function fakeFile(path: string): TFile {
   return { path } as unknown as TFile;
 }
 
-/** A search source whose answer for each query arrives only when the test releases it. */
 function controlledSource() {
   const pending = new Map<string, (results: SearchResult[]) => void>();
   const source = {
@@ -26,10 +25,8 @@ function controlledSource() {
   return { source, release: (query: string) => pending.get(query)?.([fakeFile(query)]) };
 }
 
-/** Lets timers and promise callbacks queued so far run. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-/** Resolves to the value if the promise settles before the flush, otherwise to 'pending'. */
 async function settledOrPending<T>(promise: Promise<T>): Promise<T | 'pending'> {
   return Promise.race([promise, flush().then(() => 'pending' as const)]);
 }

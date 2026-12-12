@@ -11,7 +11,6 @@ jest.mock('minisearch', () => ({
   default: jest.requireActual('../node_modules/minisearch/dist/cjs/index.cjs'),
 }));
 
-/** Runs the real search and builds the Data of every file it returns, keyed by path. */
 async function search(app: App, query: string, { withIndex = false } = {}): Promise<Map<string, ResultData>> {
   if (withIndex) {
     await SearchIndex.getInstance(app).buildIndex();
@@ -29,7 +28,6 @@ async function search(app: App, query: string, { withIndex = false } = {}): Prom
   return dataByPath;
 }
 
-/** A list item on the given zero-based line of its note. */
 const onLine = (line: number, task?: string) => ({ task, position: { start: { line } } });
 
 const ALPHA = {
