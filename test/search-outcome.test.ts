@@ -116,6 +116,33 @@ describe('Finder.getResults: search outcome', () => {
 
       expect(paths(outcome.results)).toEqual(['invoice.pdf']);
     });
+
+    it('extracts again a file whose stored text was cut before the whole Text was kept', async () => {
+      const app = fakeApp({ 'notes.md': 'nothing here', 'invoice.pdf': '' });
+      const cutCache = JSON.stringify({ 'invoice.pdf': { mtime: 0, text: LONG_TEXT.slice(0, 10_000) } });
+
+      undoSidecar = fakeSidecar(app, LONG_TEXT, cutCache);
+      await SearchIndex.getInstance(app).buildIndex();
+      await XbergExtractor.getInstance(app).indexAll();
+
+      const outcome = await new Finder(app).getResults('zanzibar');
+
+      expect(paths(outcome.results)).toEqual(['invoice.pdf']);
+    });
+
+    it('keeps the stored text of an unchanged file instead of extracting it again', async () => {
+      const app = fakeApp({ 'notes.md': 'nothing here', 'invoice.pdf': '' });
+      const storedCache = JSON.stringify({ version: 2, entries: { 'invoice.pdf': { mtime: 0, text: 'stored fattura' } } });
+
+      undoSidecar = fakeSidecar(app, 'fresh extraction', storedCache);
+      await SearchIndex.getInstance(app).buildIndex();
+      await XbergExtractor.getInstance(app).indexAll();
+
+      const finder = new Finder(app);
+
+      expect(paths((await finder.getResults('fattura')).results)).toEqual(['invoice.pdf']);
+      expect(paths((await finder.getResults('fresh')).results)).toEqual([]);
+    });
   });
 
   describe('while the Index is being built', () => {

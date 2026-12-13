@@ -16,9 +16,18 @@ const EXTRACT_TIMEOUT_MS = 60_000;
 
 const CACHE_PATH = '.obsidian/plugins/obsidian-better-finder/xberg-cache.json';
 
+// Bump when stored text would differ from what extraction gives now: a cache of another version is
+// dropped and its files extracted again. 2: text is no longer cut at 10 000 characters.
+const CACHE_VERSION = 2;
+
 interface CacheEntry {
   mtime: number;
   text: string;
+}
+
+interface CacheFile {
+  version: number;
+  entries: Record<string, CacheEntry>;
 }
 
 /**
@@ -260,8 +269,9 @@ export class XbergExtractor implements CommonCache {
     try {
       if (await this.app.vault.adapter.exists(CACHE_PATH)) {
         const raw = await this.app.vault.adapter.read(CACHE_PATH);
+        const stored = JSON.parse(raw) as Partial<CacheFile>;
 
-        this.cache = new Map(Object.entries(JSON.parse(raw)));
+        this.cache = stored.version === CACHE_VERSION ? new Map(Object.entries(stored.entries ?? {})) : new Map();
       }
     } catch (error) {
       console.error('[XbergExtractor] Failed to load cache:', error);
@@ -276,7 +286,9 @@ export class XbergExtractor implements CommonCache {
       this.saveTimer = null;
 
       try {
-        await this.app.vault.adapter.write(CACHE_PATH, JSON.stringify(Object.fromEntries(this.cache)));
+        const stored: CacheFile = { version: CACHE_VERSION, entries: Object.fromEntries(this.cache) };
+
+        await this.app.vault.adapter.write(CACHE_PATH, JSON.stringify(stored));
       } catch (error) {
         console.error('[XbergExtractor] Failed to save cache:', error);
       }
