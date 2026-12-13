@@ -1,4 +1,5 @@
-import { App, Command, TFile } from "obsidian";
+import * as childProcess from "child_process";
+import { App, Command, FileSystemAdapter, TFile } from "obsidian";
 import { CanvasTagCache } from "../../src/engine/CanvasTagCache";
 import { SearchIndex } from "../../src/engine/SearchIndex";
 import { XbergExtractor } from "../../src/engine/XbergExtractor";
@@ -127,4 +128,39 @@ export function fakeExtraction(app: App, path: string, text: string): void {
 
   (XbergExtractor.getInstance(app) as any).cache.set(path, { mtime: file.stat.mtime, text });
   SearchIndex.getInstance(app).addExternalDocument(file, text);
+}
+
+/**
+ * Stands for an installed Sidecar that extracts `text` from every file it is given. Unlike
+ * `fakeExtraction`, the text goes through the extraction itself: the binary answers, the Vault sits
+ * on disk, and `xberg-cache.json` holds `storedCache` when one is given. Returns the function that
+ * undoes the fakes; call it after the test.
+ */
+export function fakeSidecar(app: App, text: string, storedCache?: string): () => void {
+  const hadWindow = 'window' in globalThis;
+
+  // The extractor saves its cache with window.setTimeout, absent in Node: this timer never fires.
+  if (!hadWindow) (globalThis as any).window = { setTimeout: () => 0, clearTimeout: () => undefined };
+
+  (app.vault as any).adapter = Object.assign(new FileSystemAdapter(), {
+    getFullPath: (path: string) => `/vault/${path}`,
+    exists: async () => storedCache !== undefined,
+    read: async () => storedCache,
+    write: async () => undefined,
+  });
+
+  const execFile = jest.spyOn(childProcess, 'execFile').mockImplementation(((
+    _binary: string,
+    args: string[],
+    _options: unknown,
+    callback: (error: Error | null, stdout: string) => void,
+  ) => {
+    callback(null, args[0] === 'extract' ? JSON.stringify({ text }) : '');
+  }) as any);
+
+  return () => {
+    execFile.mockRestore();
+
+    if (!hadWindow) delete (globalThis as any).window;
+  };
 }

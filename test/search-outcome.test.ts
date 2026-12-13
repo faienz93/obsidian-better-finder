@@ -1,10 +1,9 @@
-import { App, Command, FileSystemAdapter, TFile } from "obsidian";
+import { Command, TFile } from "obsidian";
 import MiniSearch from "minisearch";
-import { execFile } from "child_process";
 import { Finder, SearchResult } from "../src/Finder";
 import { SearchIndex } from "../src/engine/SearchIndex";
 import { XbergExtractor } from "../src/engine/XbergExtractor";
-import { fakeApp, resetCommonCaches } from "./helpers/fakeVault";
+import { fakeApp, fakeSidecar, resetCommonCaches } from "./helpers/fakeVault";
 
 // The fuzzy and prefix matching under test belong to MiniSearch itself, so this file uses the real one.
 jest.mock('minisearch', () => ({
@@ -12,24 +11,10 @@ jest.mock('minisearch', () => ({
   default: jest.requireActual('../node_modules/minisearch/dist/cjs/index.cjs'),
 }));
 
-jest.mock('child_process', () => ({ execFile: jest.fn() }));
-
-/**
- * Stands for an installed Sidecar that returns `text` for every file it extracts. The extractor
- * persists its cache with window.setTimeout, absent in Node: a stub whose timer never fires.
- */
-function fakeSidecar(app: App, text: string): void {
-  (globalThis as any).window ??= { setTimeout: () => 0, clearTimeout: () => undefined };
-  (app.vault as any).adapter = Object.assign(new FileSystemAdapter(), {
-    getFullPath: (path: string) => `/vault/${path}`,
-    exists: async () => false,
-  });
-  (execFile as unknown as jest.Mock).mockImplementation((_binary, args: string[], _options, callback) => {
-    callback(null, args[0] === 'extract' ? JSON.stringify({ text }) : '');
-  });
-}
-
 const paths = (results: SearchResult[]) => results.map(r => (r as TFile).path);
+
+// About 14 000 characters: well past where the Index once cut a Text.
+const LONG_TEXT = `${'filler '.repeat(2000)}zanzibar`;
 
 const VAULT = {
   'layers.md': 'Notes on software architettura and layers',
@@ -95,27 +80,12 @@ describe('Finder.getResults: search outcome', () => {
       expect(outcome.matchedWords.get('recipe.md')).toEqual(['pomodoro']);
     });
 
-    it('finds a word placed after the first 10 000 characters of a note', async () => {
-      const finder = await finderWithIndex({
-        ...VAULT,
-        'long.md': `${'filler '.repeat(2000)}zanzibar`,
-      });
+    it('finds a word deep in a long note', async () => {
+      const finder = await finderWithIndex({ ...VAULT, 'long.md': LONG_TEXT });
 
       const outcome = await finder.getResults('zanzibar');
 
       expect(paths(outcome.results)).toEqual(['long.md']);
-    });
-
-    it('finds a word placed after the first 10 000 characters of the extracted text of a PDF', async () => {
-      const app = fakeApp({ 'notes.md': 'nothing here', 'invoice.pdf': '' });
-
-      fakeSidecar(app, `${'filler '.repeat(2000)}zanzibar`);
-      await SearchIndex.getInstance(app).buildIndex();
-      await XbergExtractor.getInstance(app).indexAll();
-
-      const outcome = await new Finder(app).getResults('zanzibar');
-
-      expect(paths(outcome.results)).toEqual(['invoice.pdf']);
     });
 
     it('reports the free text words for a non-markdown file found by its name', async () => {
@@ -125,6 +95,26 @@ describe('Finder.getResults: search outcome', () => {
 
       expect(paths(outcome.results)).toEqual(['architettura-diagram.png']);
       expect(outcome.matchedWords.get('architettura-diagram.png')).toEqual(['diagram']);
+    });
+  });
+
+  describe('with the Sidecar installed', () => {
+    let undoSidecar: () => void;
+
+    afterEach(() => {
+      undoSidecar();
+    });
+
+    it('finds a word deep in the long extracted text of a PDF', async () => {
+      const app = fakeApp({ 'notes.md': 'nothing here', 'invoice.pdf': '' });
+
+      undoSidecar = fakeSidecar(app, LONG_TEXT);
+      await SearchIndex.getInstance(app).buildIndex();
+      await XbergExtractor.getInstance(app).indexAll();
+
+      const outcome = await new Finder(app).getResults('zanzibar');
+
+      expect(paths(outcome.results)).toEqual(['invoice.pdf']);
     });
   });
 
