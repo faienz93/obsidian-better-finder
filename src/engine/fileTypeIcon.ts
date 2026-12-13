@@ -1,7 +1,7 @@
 import { App, TFile } from "obsidian";
-import { isExcalidraw } from "./excalidraw";
+import { isExcalidraw } from "./file-type/excalidraw";
+import { isMarkdown } from "./file-type/note";
 
-/** The Obsidian (Lucide) icon a result shows for its file type, and the text its tooltip shows. */
 export interface FileTypeIcon {
   icon: string;
   label: string;
@@ -25,7 +25,7 @@ const ICONS: Record<string, string> = {
 export function fileTypeIcon(app: App, file: TFile): FileTypeIcon | undefined {
   const ext = file.extension.toLowerCase();
 
-  if (ext === 'md') {
+  if (isMarkdown(file)) {
     return isExcalidraw(app, file) ? { icon: 'pencil', label: 'excalidraw' } : undefined;
   }
 

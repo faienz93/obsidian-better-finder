@@ -3,40 +3,30 @@ import { TaskLine } from "./ResultData";
 import { Highlight, highlightsIn, matchesHighlight } from "./search-filters/HighlightFilter";
 import { HighlightColour, HighlightCriterion } from "./search-filters/types";
 
-/** Words of context kept on each side of an occurrence. */
 export const OCCURRENCE_CONTEXT_WORDS = 5;
 
-/** Task lines a Body shows before counting the others. */
 export const MAX_TASK_LINES = 3;
 
-/** Highlights a Body shows before counting the others. */
 export const MAX_HIGHLIGHTS = 3;
 
 /** One passage of a note around one or more searched words, never longer than its line. */
 export interface Passage {
-  /** Zero-based line of the note the passage comes from. */
   line: number;
   text: string;
-  /** Start and end offsets in `text` of each searched word, in order. */
   highlights: Array<[number, number]>;
-  /** The line goes on before the passage. */
   cutStart: boolean;
-  /** The line goes on after the passage. */
   cutEnd: boolean;
 }
 
-/** A task line as the Body shows it: its text without the checkbox, searched words highlighted. */
 export interface TaskText {
   done: boolean;
   text: string;
   highlights: Array<[number, number]>;
 }
 
-/** A Highlight the Body marks, by its offsets in the passage text. */
 export interface HighlightSpan {
   start: number;
   end: number;
-  /** None: the Highlight has no colour emoji and takes the theme's default. */
   colour?: HighlightColour;
 }
 
@@ -44,17 +34,13 @@ export interface HighlightSpan {
  * One passage of a note around one or more Highlights the query asked for, never longer than its
  * line. The `==` marks of every Highlight on the line are left out of `text`.
  */
+// TODO questo dovrebbe essere gestito tramite un file appostio degli highlights
 export interface HighlightPassage {
-  /** Zero-based line of the note the passage comes from. */
   line: number;
   text: string;
-  /** The Highlights in `text`, in order. */
   highlights: HighlightSpan[];
-  /** Start and end offsets in `text` of each searched word, in order, inside a Highlight or beside it. */
   occurrences: Array<[number, number]>;
-  /** The line goes on before the passage. */
   cutStart: boolean;
-  /** The line goes on after the passage. */
   cutEnd: boolean;
 }
 
@@ -68,7 +54,6 @@ export interface BodyText {
   hiddenHighlights: number;
   passages: Passage[];
   tasks: TaskText[];
-  /** Task lines left out after the first `maxTasks`. */
   hiddenTasks: number;
 }
 
@@ -93,7 +78,6 @@ export function bodyText(
   const allHighlights = highlight ? highlightPassagesIn(lines, highlight, pattern) : [];
   const shownHighlights = firstHighlights(allHighlights, maxHighlights);
   const highlightLineNumbers = new Set(shownHighlights.map(passage => passage.line));
-  // A line shown as a Highlight is never repeated as a task line.
   const taskLinesLeft = taskLines.filter(task => !highlightLineNumbers.has(task.line));
   const shown = taskLinesLeft.slice(0, maxTasks);
   // Every matching Highlight line, shown or counted in "+N": an Occurrence there would show it raw, `==` and all.
@@ -110,7 +94,6 @@ export function bodyText(
   return {
     highlights: shownHighlights,
     hiddenHighlights: countHighlights(allHighlights) - countHighlights(shownHighlights),
-    // A line shown above is never repeated as an Occurrence.
     passages: passagesIn(lines, pattern).filter(p => !shownLineNumbers.has(p.line)),
     tasks,
     hiddenTasks: taskLinesLeft.length - shown.length,
@@ -136,7 +119,6 @@ function countHighlights(passages: HighlightPassage[]): number {
   return passages.reduce((sum, passage) => sum + passage.highlights.length, 0);
 }
 
-/** A span of a Highlight line: a Highlight the criterion asks for, or a searched word. */
 interface LineSpan extends HighlightSpan {
   occurrence?: boolean;
 }
@@ -153,7 +135,6 @@ function highlightPassagesIn(lines: string[], criterion: HighlightCriterion, pat
   }
 
   return [...byLine].flatMap(([line, onLine]) => {
-    // The line as the note reads it: every Highlight on it loses its `==` marks, only the matching ones are marked.
     let text = '';
     let pos = 0;
     const spans: HighlightSpan[] = [];
@@ -205,16 +186,11 @@ function passagesIn(lines: string[], pattern: RegExp | null): Passage[] {
 
 interface Window<S extends Span> {
   text: string;
-  /** The spans inside the window, with offsets in its `text`. */
   spans: S[];
   cutStart: boolean;
   cutEnd: boolean;
 }
 
-/**
- * The parts of a line around its spans, `OCCURRENCE_CONTEXT_WORDS` words on each side: one per
- * group of spans whose contexts touch.
- */
 function windowsAround<S extends Span>(lineText: string, spans: S[]): Array<Window<S>> {
   if (spans.length === 0) return [];
 
@@ -230,7 +206,6 @@ function windowsAround<S extends Span>(lineText: string, spans: S[]): Array<Wind
     const to = Math.min(tokens.length - 1, last + OCCURRENCE_CONTEXT_WORDS);
     const previous = windows[windows.length - 1];
 
-    // Contexts touch when no word lies between them.
     if (previous && from <= previous.to + 1) {
       previous.to = Math.max(previous.to, to);
       previous.spans.push(span);
@@ -251,7 +226,6 @@ function windowsAround<S extends Span>(lineText: string, spans: S[]): Array<Wind
   });
 }
 
-/** The text of a task line without its list marker and checkbox. */
 function taskText(lineText: string): string {
   return lineText.replace(/^\s*(?:[-*+]|\d+\.)\s*\[.\]\s*/, '').trim();
 }

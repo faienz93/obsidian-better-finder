@@ -205,7 +205,7 @@ Con `pomo` la nota `recipe.md` ha `["pomodoro"]`; con `diagram` il file `archite
 
 **⚠️ Trappola.** Un tipo file esplicito spegne l'Index. Con `pdf contratto` la `ParsedQuery` ha `fileTypes: ["pdf"]` e passa dalla lettura diretta, che legge il contenuto **solo dei `.md`**. Il testo dei PDF estratto da [Xberg](./03-flusso-indicizzazione.md#4-xberg-estrae-il-testo-di-pdf-immagini-e-office) vive solo nell'Index, quindi un PDF si trova solo se "contratto" è nel nome. `src/engine/SearchIndex.ts` righe 349-359
 
-**⚠️ Trappola.** Finché l'Index non è pronto, nei primi secondi dopo l'avvio, ogni tasto legge tutti i candidati dal disco. Senza testo libero l'ordine finale è sempre per data di modifica, anche con `created:` che aveva ordinato per data di creazione. `src/engine/SearchStrategy.ts` righe 162-164
+**⚠️ Trappola.** Finché l'Index non è pronto, nei primi secondi dopo l'avvio, ogni tasto legge tutti i candidati dal disco. Senza testo libero l'ordine finale è sempre per data di modifica, anche con `created:` che aveva ordinato per data di creazione. `src/engine/SearchStrategy.ts` righe 133-135
 
 ### 5. Ogni risultato diventa una Data e un Item
 
@@ -231,7 +231,7 @@ Per ogni risultato Obsidian chiama `renderSuggestion`: un comando si disegna con
 }
 ```
 
-`test/result-data.test.ts` righe 133-139
+`test/result-data.test.ts` righe 101-107
 
 Con `ciao task:` la stessa nota ha anche `snippetWords: ["ciao"]`, e il Body mostra Occurrences e righe dei task insieme. `test/result-data.test.ts` righe 210-217
 
@@ -239,7 +239,7 @@ Con `ciao task:` la stessa nota ha anche `snippetWords: ["ciao"]`, e il Body mos
 
 **⚠️ Trappola.** Le virgolette non fanno una ricerca per frase: il tokenizer di MiniSearch le scarta, e `"ciao mondo"` trova le note con le due parole anche lontane, ciascuna evidenziata da sola (issue #10).
 
-**⚠️ Trappola.** `FinderModal` definisce sia `renderSuggestion` sia `renderModalItem`, con lo stesso corpo. Le typings installate di Obsidian dichiarano solo `renderSuggestion`, che è quello chiamato; `renderModalItem` non lo chiama nessuno. `src/FinderModal.ts` righe 64-70
+**⚠️ Trappola.** `FinderModal` definisce sia `renderSuggestion` sia `renderModalItem`, con lo stesso corpo. Le typings installate di Obsidian dichiarano solo `renderSuggestion`, che è quello chiamato; `renderModalItem` non lo chiama nessuno. `src/FinderModal.ts` righe 80-86
 
 ### 6. La scelta apre il file o lancia il comando
 

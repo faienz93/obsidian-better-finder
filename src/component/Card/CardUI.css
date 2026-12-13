@@ -5,6 +5,14 @@
   padding: 8px;
 }
 
+/* Shown while the Index is being built; spans the whole row in grid layout. */
+.finder-view-results .finder-indexing {
+  grid-column: 1 / -1;
+  padding: var(--size-4-4);
+  text-align: center;
+  color: var(--text-muted);
+}
+
 /* GRID VIEW */
 .finder-view-results.grid-view {
   display: grid;

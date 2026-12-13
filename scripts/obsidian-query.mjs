@@ -1,8 +1,3 @@
-// Types each Query into the Modal and the Moodboard of the running Obsidian and prints, per view, the
-// hint chips it lights, how many results it shows and the first few. Both views are closed afterwards.
-//
-//   node scripts/obsidian-query.mjs "path: Work pdf" "created:this-week"
-
 import { evaluate } from './obsidian-cdp.mjs';
 
 const queries = process.argv.slice(2);

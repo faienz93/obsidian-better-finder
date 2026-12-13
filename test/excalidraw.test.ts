@@ -1,10 +1,9 @@
-import { isDrawingDataExposed } from "../src/engine/excalidraw";
+import { isDrawingDataExposed } from "../src/engine/file-type/excalidraw";
 
 const drawing = (beforeDrawing: string, block = 'json') => [
   '---', 'excalidraw-plugin: parsed', '---', '',
   '# Excalidraw Data', '', '## Text Elements', 'Hello ^abc', '',
   beforeDrawing, '',
-  // The layout the Excalidraw plugin writes: a blank line between the heading and the fence.
   '## Drawing', '', `\`\`\`${block}`, '{"type":"excalidraw"}', '```', '', '%%', '',
 ].join('\n');
 

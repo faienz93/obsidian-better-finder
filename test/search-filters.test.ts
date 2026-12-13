@@ -7,14 +7,9 @@ import { fakeApp, fakeFile } from "./helpers/fakeVault";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// ---- helpers -------------------------------------------------------------
-
-/** An App whose metadata cache is the one given per path. */
 function appWithCaches(cacheByPath: Record<string, any>): App {
   return fakeApp(Object.fromEntries(Object.entries(cacheByPath).map(([path, cache]) => [path, { cache }])));
 }
-
-// ---- TaskFilter (bug B4) --------------------------------------------------
 
 describe('TaskFilter', () => {
   const filter = new TaskFilter();
@@ -32,8 +27,6 @@ describe('TaskFilter', () => {
     expect(filter.filter(files, 'done', app).map(f => f.path)).toEqual(['done.md']);
   });
 });
-
-// ---- TagsFilter (bug B2, B3) ----------------------------------------------
 
 describe('TagsFilter', () => {
   const filter = new TagsFilter();
@@ -74,8 +67,6 @@ describe('TagsFilter', () => {
   });
 });
 
-// ---- NegationFilter ---------------------------------------------------------
-
 describe('NegationFilter', () => {
   const filter = new NegationFilter();
 
@@ -91,8 +82,6 @@ describe('NegationFilter', () => {
     expect(result.map(f => f.path)).toEqual(['nota.md']);
   });
 });
-
-// ---- MetadataFilter ---------------------------------------------------------
 
 describe('MetadataFilter', () => {
   const filter = new MetadataFilter();

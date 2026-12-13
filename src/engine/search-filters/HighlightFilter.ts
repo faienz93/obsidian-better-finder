@@ -1,18 +1,14 @@
 import { App, TFile } from "obsidian";
 import { escapeRegExp } from "../escapeRegExp";
-import { isNote } from "../excalidraw";
+import { isNote } from "../file-type/note";
+import { getFileText } from "../fileText";
 import { HighlightColour, HighlightCriterion, QueryReader, QueryToken } from "./types";
 
-/** One Highlight of a note: the line it sits on and the text between its `==` marks. */
 export interface Highlight {
   line: number;
-  /** The text between the `==` marks, without the colour emoji. */
   text: string;
-  /** Set by the emoji right after the opening `==`; none means the theme's default colour. */
   colour?: HighlightColour;
-  /** Start offset in the line of the opening `==`. */
   start: number;
-  /** End offset in the line of the closing `==`. */
   end: number;
 }
 
@@ -22,15 +18,12 @@ const COLOUR_BY_EMOJI: Record<string, HighlightColour> = {
   '🟥': 'red', '🟧': 'orange', '🟨': 'yellow', '🟩': 'green', '🟦': 'blue', '🟪': 'purple',
 };
 
-/** The highlight colours, in the order Obsidian offers them. */
 export const COLOURS: HighlightColour[] = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
 
-/** Whether `value` names one of the highlight colours. */
 export function isHighlightColour(value: string): value is HighlightColour {
   return (COLOURS as string[]).includes(value);
 }
 
-// `highlight:` asks for any colour; each `highlight-<colour>:` adds its colour.
 const COLOUR_BY_KEY: Record<string, HighlightColour | undefined> = {
   highlight: undefined,
   ...Object.fromEntries(COLOURS.map(colour => [`highlight-${colour}`, colour])),
@@ -50,7 +43,6 @@ const HIGHLIGHT = /==([^\n]+?)==/g;
 // A fence opens with three or more backticks or tildes and closes with at least as many of the same.
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
-// A run of backticks opens inline code, closed by the next run of the same length.
 const INLINE_CODE = /(?<!`)(`+)(?!`)[^]*?(?<!`)\1(?!`)/g;
 
 /** The line with its inline code hidden, offsets unchanged: a Highlight around inline code is still one. */
@@ -58,7 +50,6 @@ function withoutInlineCode(lineText: string): string {
   return lineText.replace(INLINE_CODE, code => 'x'.repeat(code.length));
 }
 
-/** Each line of the content with its code blanked out: whole lines of a fenced block, inline code elsewhere. */
 function linesOutsideCode(content: string): string[] {
   let fence: string | null = null;
 
@@ -100,10 +91,6 @@ export function highlightsIn(content: string): Highlight[] {
       }));
 }
 
-/**
- * Whether a Highlight is one the criterion asks for: one of its colours, when it names any, and its
- * word as a whole word, in any case.
- */
 export function matchesHighlight(highlight: Highlight, criterion: HighlightCriterion): boolean {
   const colours = criterion.colours;
 
@@ -142,9 +129,9 @@ export class HighlightFilter extends QueryReader<'highlightFilter'> {
     const notes = files.filter(file => isNote(app, file));
     const kept = await Promise.all(notes.map(async (file) => {
       try {
-        const content = await app.vault.cachedRead(file);
+        const text = await getFileText(app, file);
 
-        return highlightsIn(content).some(highlight => matchesHighlight(highlight, criterion));
+        return text !== null && highlightsIn(text).some(highlight => matchesHighlight(highlight, criterion));
       } catch {
         // Unreadable file: skip it.
         return false;

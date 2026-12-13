@@ -1,6 +1,7 @@
 import { App, TFile } from "obsidian";
 import { HintsType } from "src/component/ui/HintBar";
 import { SearchIndex } from "./SearchIndex";
+import { SearchEngine } from "./SearchEngine";
 import {
   ParsedQuery, QueryField, QueryReader, QueryToken, Narrowing,
   TagsFilter, ModifiedFilter, CreatedFilter,
@@ -9,17 +10,14 @@ import {
   NegationFilter, MetadataFilter,
 } from "./search-filters";
 
-// Re-exported for the files that import them from here.
 export type { ParsedQuery, DateRange, TaskStatus, HighlightCriterion, HighlightColour } from "./search-filters";
 export { SearchFilter } from "./search-filters";
 
-/** Files the free text kept, with the words that made each one match, keyed by path. */
 export interface FreeTextResults {
   files: TFile[];
   matchedWords: Map<string, string[]>;
 }
 
-// A word, or a quoted run that may hold spaces, with whatever is glued to it: highlight:"two words".
 const TOKEN = /(?:[^\s"]+|"[^"]*"?)+/g;
 const KEY_VALUE = /^([a-zA-Z][\w-]*):([\s\S]*)$/;
 
@@ -137,27 +135,18 @@ export class SearchStrategyFactory {
     }
 
     const searchIndex = SearchIndex.getInstance(app);
-    const hasExplicitFileTypes = parsed.fileTypes.length > 0;
-    const freeTextWords = [...new Set(parsed.freeText.toLowerCase().split(/\s+/))];
 
-    // No explicit file type filter: MiniSearch (markdown plus external documents such as
-    // PDF/OCR), plus a basename search for the files it did not index.
-    if (!hasExplicitFileTypes && searchIndex.isIndexReady()) {
-      const candidatePaths = new Set(files.map(f => f.path));
-      const indexResults = searchIndex.search(parsed.freeText).filter(r => candidatePaths.has(r.file.path));
-      const foundPaths = new Set(indexResults.map(r => r.file.path));
-      const remainingNonMd = files.filter(f => f.extension !== 'md' && !foundPaths.has(f.path));
-      const otherResults = searchIndex.searchInTitlesWithoutIndex(parsed.freeText, remainingNonMd);
-      const matchedWords = new Map<string, string[]>(indexResults.map(r => [r.file.path, r.terms]));
+    // A Query typed while the Index is built waits for it: there is no second way of matching.
+    await searchIndex.whenReady();
 
-      otherResults.forEach(f => matchedWords.set(f.path, freeTextWords));
+    // Filters only narrowed the candidates: the Search engine matches them whatever the filters were.
+    const engine: SearchEngine = searchIndex;
+    const matches = await engine.match(parsed.freeText, files);
 
-      return { files: [...indexResults.map(r => r.file), ...otherResults], matchedWords };
-    }
-
-    const found = await searchIndex.searchFilesWithoutIndex(parsed.freeText, files);
-
-    return { files: found, matchedWords: new Map<string, string[]>(found.map(f => [f.path, freeTextWords])) };
+    return {
+      files: matches.map(m => m.file),
+      matchedWords: new Map<string, string[]>(matches.map(m => [m.file.path, m.words])),
+    };
   }
 
   parse(input: string): ParsedQuery {

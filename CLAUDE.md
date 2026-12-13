@@ -69,15 +69,15 @@ Each Filter in `src/engine/search-filters/` declares the shape of the tokens it 
 
 ### Common caches
 
-Three singletons derive state from the Vault and implement `CommonCache` (`src/engine/CommonCache.ts`): `SearchIndex` (MiniSearch over markdown plus extracted text, basename weighted 5×, content truncated to 10 000 chars), `CanvasTagCache` (tags inside canvas text nodes, which the metadata cache does not see) and `XbergExtractor` (PDF text and image OCR through the `xberg`/`kreuzberg` sidecar binary, persisted to `xberg-cache.json`; disabled when the binary is missing). `main.ts` builds them in `onLayoutReady` and dispatches every vault event to each cache whose `handles(file)` is true. A new cache is one more entry in that list.
+Three singletons derive state from the Vault and implement `CommonCache` (`src/engine/CommonCache.ts`): `SearchIndex` (MiniSearch over the Text of every file that has one, markdown, canvases, JSON, Base and SVG, plus extracted text, basename weighted 5×, the whole Text with no length cap), `CanvasTagCache` (tags written in the canvas Text, which the metadata cache does not see) and `XbergExtractor` (PDF text and image OCR through the `xberg`/`kreuzberg` sidecar binary, persisted to `xberg-cache.json`; disabled when the binary is missing). `main.ts` builds them in `onLayoutReady` and dispatches every vault event to each cache whose `handles(file)` is true. A new cache is one more entry in that list.
 
 They agree on how they stay current and deliberately disagree on how they answer a read while stale; `CONTEXT.md` explains why. Do not unify them.
 
-When the Index is not ready, or free text runs over non-markdown files, `searchFilesWithoutIndex()` reads files directly.
+Free text always goes through the Index, whatever filters the Query carries; there is no second matcher. A Query with free text typed while the Index is being built waits on `SearchIndex.whenReady()`, and the Modal and the Moodboard show an indexing state meanwhile (`Finder.waitsForIndex`).
 
 ### Preview
 
-"Does this file get a Preview?" has one answer: `ImagePreview.hasPreview(app, file, { hasSnippet })`, next to the branches of `ImagePreview.load()` that draw it. `ImagePreview` draws a `.md` text excerpt, a `.json` code excerpt, an icon plus extracted text for docx/xlsx, and an `![[…]]` embed for images, canvas, pdf and Excalidraw (`excalidraw-plugin: parsed` in frontmatter). Rendering markdown runs every other plugin's post-processors (execute-code, mermaid, …), which is costly on long lists.
+"Does this file get a Preview?" has one answer: `ImagePreview.hasPreview(app, file, { hasSnippet })`, next to the branches of `ImagePreview.load()` that draw it. `ImagePreview` draws a `.md` text excerpt, a `.json` code excerpt, an icon plus extracted text for docx/xlsx, and an `![[…]]` embed for images, svg, canvas, base, pdf and Excalidraw (`excalidraw-plugin: parsed` in frontmatter). Rendering markdown runs every other plugin's post-processors (execute-code, mermaid, …), which is costly on long lists.
 
 ### CSS
 

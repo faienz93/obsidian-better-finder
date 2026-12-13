@@ -1,4 +1,3 @@
-/** Test unitari sulla logica pura (strategy, parse): niente Electron/Obsidian reale */
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',

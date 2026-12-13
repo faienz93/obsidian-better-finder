@@ -7,6 +7,7 @@ import { LatestSearch } from "./engine/LatestSearch";
 import { buildResultData } from "./engine/ResultData";
 import { HighlightColour } from "./engine/SearchStrategy";
 import { Body } from "./component/ui/Body";
+import { i18n } from "./const";
 import "./FinderModal.css";
 
 class FinderModal extends SuggestModal<SearchResult> {
@@ -56,11 +57,24 @@ class FinderModal extends SuggestModal<SearchResult> {
   }
 
   async getSuggestions(query: string): Promise<SearchResult[]> {
+    if (this.core.waitsForIndex(query)) {
+      this.showIndexing();
+    }
+
     this.outcome = await this.latestSearch.run(query);
     // Obsidian redraws every Item for the new results: the old ones no longer need reading.
     this.body.reset();
 
     return this.outcome.results;
+  }
+
+  /** Drops the old Items, so Enter cannot open one, and says the Index is being built until the search settles. */
+  private showIndexing(): void {
+    const emptyStateText = this.emptyStateText;
+
+    this.emptyStateText = i18n.indexing;
+    this.onNoSuggestion();
+    this.emptyStateText = emptyStateText;
   }
 
   renderSuggestion(result: SearchResult, el: HTMLElement) {

@@ -1,6 +1,6 @@
 import { App, TFile } from "obsidian";
 import { i18n } from "src/const";
-import { isExcalidraw } from "../excalidraw";
+import { isExcalidraw } from "../file-type/excalidraw";
 import { Narrowing, QueryReader, QueryToken } from "./types";
 
 export abstract class FileTypeFilter extends QueryReader<'fileTypes'> {

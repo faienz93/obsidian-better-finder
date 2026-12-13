@@ -1,7 +1,8 @@
+import { getFileText } from "../src/engine/fileText";
 import { bodyText, findOccurrences, HighlightPassage, Passage } from "../src/engine/occurrences";
 import { HighlightCriterion } from "../src/engine/search-filters/types";
+import { fakeApp, fakeExtraction, fakeFile, resetCommonCaches, writeFakeFile } from "./helpers/fakeVault";
 
-/** A passage as the user reads it: searched words in [brackets], cut context as an ellipsis. */
 function show(passage: Passage): string {
   let out = '';
   let pos = 0;
@@ -282,5 +283,72 @@ describe('bodyText: Highlights under the highlight filter', () => {
 
   it('shows no Highlight without an emoji under a colour key', () => {
     expect(bodyText('a ==kafka== note', [], [], { colours: ['red'] }).highlights).toEqual([]);
+  });
+});
+
+describe('findOccurrences on the Text of a canvas', () => {
+  it('gives passages from the node text, never JSON syntax', async () => {
+    const board = {
+      nodes: [
+        { id: 'a1', type: 'text', text: 'ciao a tutti', color: '1', x: 0, y: 0 },
+        { id: 'g1', type: 'group', label: 'Saluti: ciao', x: 0, y: 0 },
+        { id: 'f1', type: 'file', file: 'ciao.md', x: 0, y: 0 },
+      ],
+      edges: [{ id: 'e1', fromNode: 'a1', toNode: 'g1', label: 'dice ciao' }],
+    };
+    const app = fakeApp({ 'board.canvas': JSON.stringify(board) });
+    const text = await getFileText(app, fakeFile('board.canvas'));
+
+    expect(findOccurrences(text ?? '', ['ciao']).map(show)).toEqual([
+      '[ciao] a tutti',
+      'Saluti: [ciao]',
+      'dice [ciao]',
+    ]);
+  });
+});
+
+describe('findOccurrences on the Text of an SVG', () => {
+  it('gives passages from its <text> elements, never markup', async () => {
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg"><rect class="ciao"/>'
+      + '<text x="0" y="0">ciao a tutti</text>'
+      + '<text x="0" y="20"><tspan>Tom &amp;</tspan><tspan>ciao</tspan></text></svg>';
+    const app = fakeApp({ 'diagram.svg': drawing });
+    const text = await getFileText(app, fakeFile('diagram.svg'));
+
+    expect(findOccurrences(text ?? '', ['ciao']).map(show)).toEqual([
+      '[ciao] a tutti',
+      'Tom & [ciao]',
+    ]);
+  });
+});
+
+describe('findOccurrences on the Text of a PDF', () => {
+  beforeEach(() => {
+    resetCommonCaches();
+  });
+
+  it('gives passages from its extracted text', async () => {
+    const app = fakeApp({ 'scan.pdf': '%PDF-1.7 binary fattura' });
+
+    fakeExtraction(app, 'scan.pdf', 'Fattura numero 42\ndel 3 marzo');
+
+    const text = await getFileText(app, fakeFile('scan.pdf'));
+
+    expect(findOccurrences(text ?? '', ['fattura']).map(show)).toEqual(['[Fattura] numero 42']);
+  });
+
+  it('has no Text once the file changed after its text was extracted', async () => {
+    const app = fakeApp({ 'scan.pdf': { content: '', mtime: 1 } });
+
+    fakeExtraction(app, 'scan.pdf', 'Fattura numero 42');
+    writeFakeFile(app, 'scan.pdf', { content: '', mtime: 2 });
+
+    expect(await getFileText(app, fakeFile('scan.pdf', 2))).toBeNull();
+  });
+
+  it('has no Text when nothing was extracted', async () => {
+    const app = fakeApp({ 'scan.pdf': '%PDF-1.7 binary fattura' });
+
+    expect(await getFileText(app, fakeFile('scan.pdf'))).toBeNull();
   });
 });

@@ -5,7 +5,6 @@ import { SearchStrategyFactory, ParsedQuery } from "../src/engine/SearchStrategy
 const IMAGE_TYPES = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 
-/** The fields a Query set, without the empty defaults, and free text with collapsed spaces. */
 function parse(query: string): Partial<ParsedQuery> {
   const parsed: Partial<ParsedQuery> = { ...SearchStrategyFactory.getInstance().parse(query) };
 

@@ -22,6 +22,6 @@ export class TitleFilter extends QueryReader<'scope'> {
   filter(files: TFile[], freeText: string, app: App): TFile[] {
     const searchIndex = SearchIndex.getInstance(app);
 
-    return searchIndex.searchInTitlesWithoutIndex(freeText, files);
+    return searchIndex.searchInTitles(freeText, files);
   }
 }

@@ -8,7 +8,6 @@ export class VisibilityWatcher {
     this.getObserver().observe(el);
   }
 
-  /** Forgets every watched element: call it before the view draws a new set of results, and on close. */
   public reset(): void {
     this.observer?.disconnect();
     this.callbacks = new WeakMap();
