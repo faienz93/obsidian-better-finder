@@ -4,9 +4,6 @@ import { CommonCache } from "./CommonCache";
 import { getFileText, hasText } from "./fileText";
 import { FreeTextMatch, freeTextWords, SearchEngine } from "./SearchEngine";
 
-// The first 10 000 characters are enough to find most notes, and keep indexing fast.
-const MAX_CONTENT_LENGTH = 10000;
-
 interface IndexedDocument {
   id: string;
   basename: string;
@@ -128,7 +125,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
       const doc: IndexedDocument = {
         id: file.path,
         basename: file.basename,
-        content: content.slice(0, MAX_CONTENT_LENGTH),
+        content,
         mtime: file.stat.mtime,
         extension: file.extension
       };

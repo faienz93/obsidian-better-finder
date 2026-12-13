@@ -76,6 +76,17 @@ describe('Finder.getResults: search outcome', () => {
       expect(outcome.matchedWords.get('recipe.md')).toEqual(['pomodoro']);
     });
 
+    it('finds a word placed after the first 10 000 characters of a note', async () => {
+      const finder = await finderWithIndex({
+        ...VAULT,
+        'long.md': `${'filler '.repeat(2000)}zanzibar`,
+      });
+
+      const outcome = await finder.getResults('zanzibar');
+
+      expect(paths(outcome.results)).toEqual(['long.md']);
+    });
+
     it('reports the free text words for a non-markdown file found by its name', async () => {
       const finder = await finderWithIndex(VAULT);
 
