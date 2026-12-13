@@ -63,7 +63,7 @@ jobs:
 
 `npm run build` lancia prima `tsc -noEmit -skipLibCheck`, quindi un errore di tipo blocca la CI anche se esbuild, che non controlla i tipi, produrrebbe un bundle. `package.json` riga 10
 
-**⚠️ Trappola**: `tsconfig.json` include `**/*.ts`, quindi il type-check copre anche i file morti del template (`src/main.ts`, `src/settings.ts`) e i test in `test/`. Un errore lì rompe la CI anche se quel codice non finisce nel bundle. `tsconfig.json` righe 21-23
+**⚠️ Trappola**: `tsconfig.json` include `**/*.ts`, quindi il type-check copre anche i file morti del template (`src/main.ts`, `src/settings.ts`) e i test in `test/`. Un errore lì rompe la CI anche se quel codice non finisce nel bundle. `tsconfig.json` righe 27-29
 
 ESLint non è in `devDependencies`: arriva come dipendenza transitiva fissata nel lockfile (8.57.1), quindi `npm ci` installa la versione 8 e vale `.eslintrc`, mentre `eslint.config.mts` importa pacchetti non installati e non viene caricato. `package-lock.json` righe 2740-2742
 

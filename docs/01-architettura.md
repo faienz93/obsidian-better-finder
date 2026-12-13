@@ -19,7 +19,7 @@ Non ci sono scelte di sicurezza trasversali, perché il plugin legge e scrive il
 - le API private `app.commands` e `app.hotkeyManager` si raggiungono con `as any`, quindi possono cambiare a ogni versione di Obsidian senza che il compilatore se ne accorga;
 - `XbergExtractor` lancia con `execFile` il primo eseguibile `xberg` o `kreuzberg` che trova nel `PATH`.
 
-`src/engine/XbergExtractor.ts` righe 55-75
+`src/engine/XbergExtractor.ts` righe 60-80
 
 ## Struttura del repository
 
@@ -154,7 +154,7 @@ flowchart TD
 **Come leggerlo**:
 
 1. **Avvio.** `onload` registra comandi, Moodboard e impostazioni; il lavoro pesante aspetta `onLayoutReady` per non rallentare l'apertura di Obsidian. Prima si costruisce l'Index delle note, poi la [cache dei tag dei canvas](./03-flusso-indicizzazione.md#3-i-tag-dei-canvas-vanno-in-cache), infine l'Extraction parte senza `await` e può finire minuti dopo. Racconto completo in [Indicizzazione all'avvio](./03-flusso-indicizzazione.md).
-2. **Common cache.** Le tre cache implementano [`CommonCache`](./03-flusso-indicizzazione.md#5-gli-eventi-del-vault-arrivano-alle-tre-common-cache), e `main.ts` passa ogni evento a quelle per cui `handles(file)` è vero. Si aggiornano tutte allo stesso modo ma rispondono in modo diverso a una lettura stantia: è una scelta scritta in `CONTEXT.md`, da non uniformare. `main.ts` righe 91-118
+2. **Common cache.** Le tre cache implementano [`CommonCache`](./03-flusso-indicizzazione.md#5-gli-eventi-del-vault-arrivano-alle-tre-common-cache), e `main.ts` passa ogni evento a quelle per cui `handles(file)` è vero. Si aggiornano tutte allo stesso modo ma rispondono in modo diverso a una lettura stantia: è una scelta scritta in `CONTEXT.md`, da non uniformare. `main.ts` righe 81-108
 3. **Dalla Query alla [ParsedQuery](./02-flusso-ricerca.md#2-la-query-diventa-una-parsedquery).** [`LatestSearch`](./02-flusso-ricerca.md#1-digiti-e-parte-solo-lultima-ricerca) aspetta 150 ms e lascia arrivare solo l'ultima ricerca. Ogni filtro estrae il suo token e lo toglie dal testo, e quello che resta è testo libero. Il prefisso `>` porta nel [Command mode](./04-sintassi-query.md#comandi-obsidian).
 4. **Filtri, poi testo libero.** I filtri restringono i file con dati che Obsidian ha già in cache: tag, frontmatter, date, estensione. Solo dopo il testo libero passa dall'Index o dalla lettura diretta, e il risultato è un [`SearchOutcome`](./02-flusso-ricerca.md#4-il-testo-libero-passa-dallindex). Dettaglio in [Ricerca dal Modal](./02-flusso-ricerca.md). `src/Finder.ts` righe 89-105
 5. **Data e scelta.** `buildResultData` decide una volta per risultato cosa mostrare, e Modal e Moodboard disegnano la stessa [Data](./06-interfaccia.md#la-data-di-un-risultato). La scelta apre sempre il file in una tab nuova.
@@ -189,7 +189,7 @@ Lo schema in `spec.md` è superato. Le differenze con il codice:
 - **L'ultima ricerca vince.** Una ricerca superata non si risolve mai, perché `SuggestModal` mostrerebbe qualunque promessa risolta, anche vecchia. `src/engine/LatestSearch.ts` righe 9-13
 - **Singleton con `getInstance()`.** `SearchStrategyFactory`, le tre Common cache e `SearchHistory` sono condivisi da viste e filtri senza passarli per costruttore. Il prezzo: `onunload` è vuoto, quindi disabilitare il plugin non li libera, e i test azzerano `_instance` a mano. `main.ts` righe 195-197
 - **Lavoro a blocchi con cessione all'event loop.** `buildIndex` indicizza 100 note per volta con un `setTimeout(0)` fra i blocchi, e la lettura diretta legge 50 file in parallelo. Entrambi esistono perché la UI di Obsidian gira sullo stesso thread. `src/engine/SearchIndex.ts` righe 69-92
-- **Sidecar che si spegne da solo.** `XbergExtractor` prova `xberg` e poi `kreuzberg` con `--version`; se nessuno risponde si disattiva e lo scrive solo in console. `src/engine/XbergExtractor.ts` righe 55-75
+- **Sidecar che si spegne da solo.** `XbergExtractor` prova `xberg` e poi `kreuzberg` con `--version`; se nessuno risponde si disattiva e lo scrive solo in console. `src/engine/XbergExtractor.ts` righe 60-80
 - **Viste che disegnano e basta.** La Data si decide in `buildResultData`, le Occurrences in `bodyText`, e `ImagePreview.hasPreview` è l'unico posto che dice se un file ha una Preview. `src/engine/ResultData.ts` righe 34-53; `src/engine/occurrences.ts` righe 46-71
 
 ### Documenti del progetto e codice

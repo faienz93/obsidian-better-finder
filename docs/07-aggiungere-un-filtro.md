@@ -184,7 +184,7 @@ Se il filtro ha un insieme fisso di valori, come le date, puoi dargli una sub-hi
     );
 ```
 
-`src/SearchUIHelper.ts` righe 41-44
+`src/SearchUIHelper.ts` righe 44-47
 
 Oggi la sub-hint bar è una sola e serve solo le date: `onInput` la mostra con `created:` o `modified:`. Per un secondo filtro con valori servono una seconda istanza e un secondo ramo in `onInput`. `src/SearchUIHelper.ts` righe 66-80
 
@@ -213,6 +213,6 @@ I test girano con `npm test` (Jest con ts-jest). `jest.config.js` sostituisce `o
 2. **Test dell'ordine** in `test/search-strategy.test.ts`, sulla `parse()` della factory: il caso da replicare verifica che una chiave riservata non finisca fra i metadati, e il tuo ne mette il token accanto a un `author:`. `test/search-strategy.test.ts` righe 37-43
 3. **Lancia** `npm test` in locale. Il workflow di CI fa build e lint ma non i test ([job di CI](./05-ci-cd.md#i-job)), quindi un test rotto passa la pipeline. `package.json` riga 14
 
-`test/mocks/minisearch.ts` è uno stub: per l'indice vero serve il `jest.mock` di `test/search-outcome.test.ts` righe 7-11. I singleton si resettano azzerando il campo statico privato, come in `test/common-cache.test.ts` righe 47-48.
+`test/mocks/minisearch.ts` è uno stub: per l'indice vero serve il `jest.mock` di `test/search-outcome.test.ts` righe 8-12. I singleton si resettano azzerando il campo statico privato, come in `test/common-cache.test.ts` righe 46-47.
 
 **⚠️ Trappola**: la factory è un singleton condiviso da tutti i test del file. I pattern con flag `g` di `FileTypeFilter` usano `.test()`, che si ricorda `lastIndex` fra una chiamata e l'altra. Funziona perché `parse()` chiama `removeFrom` subito dopo `extract`; con due `extract` di fila sulla stessa istanza si avrebbe un falso negativo. Usa `match` o una regex senza `g`. `src/engine/search-filters/FileTypeFilter.ts` righe 11-17

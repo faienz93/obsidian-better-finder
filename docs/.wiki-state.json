@@ -617,7 +617,7 @@
             "ds:xberg-cache.json",
             "src/engine/SearchIndex.ts"
           ],
-          "cit": "src/engine/XbergExtractor.ts righe 81-101",
+          "cit": "src/engine/XbergExtractor.ts righe 86-106",
           "example": {
             "title": "Voce di xberg-cache.json (testo dei test)",
             "lang": "json",
@@ -634,7 +634,7 @@
             "src/engine/XbergExtractor.ts",
             "ext:obsidian"
           ],
-          "cit": "main.ts righe 93-117"
+          "cit": "main.ts righe 83-107"
         }
       ],
       "file": "03-flusso-indicizzazione.md"
