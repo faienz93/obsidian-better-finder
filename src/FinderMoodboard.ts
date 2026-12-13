@@ -29,7 +29,6 @@ export class FinderMoodboard extends ItemView {
     super(leaf);
     this.core = new Finder(this.app);
     this.latestSearch = new LatestSearch(this.core);
-    // Joins the navigation history: after a file opens in the same leaf, "back" returns here.
     this.navigation = true;
   }
 
@@ -80,14 +79,12 @@ export class FinderMoodboard extends ItemView {
 
       this.onSearch();
     });
-    // The x starts over: ↑ goes back to the latest search again.
     this.searchBar.onClear(() => {
       this.historyIndex = -1;
     });
     this.attachHistoryNavigation();
   }
 
-  /** ↑/↓ walk the search history, terminal style. */
   private attachHistoryNavigation(): void {
     this.searchBar.getInputEl().addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -110,9 +107,29 @@ export class FinderMoodboard extends ItemView {
 
   private async onSearch(): Promise<void> {
     this.uiHelper.onInput(this.searchBar.getValue(), this.searchBar.getInputEl());
+
+    if (this.core.waitsForIndex(this.searchBar.getValue())) {
+      this.showIndexing();
+    }
+
     const outcome = await this.latestSearch.run(this.searchBar.getValue());
 
     this.prepareScrollResult(outcome);
+  }
+
+  /** Drops the old Cards and says the Index is being built; the settled search replaces it. */
+  private showIndexing(): void {
+    this.clearResults(null);
+    this.cardContainer.getElement().createDiv({ cls: 'finder-indexing', text: i18n.indexing });
+    this.searchBar.setCounterElement(i18n.indexing);
+  }
+
+  private clearResults(outcome: SearchOutcome | null): void {
+    this.destroyObserver();
+    this.outcome = outcome;
+    this.renderedCount = 0;
+    this.cardContainer.empty();
+    this.sentinel = null;
   }
 
   private get allResults(): SearchResult[] {
@@ -122,11 +139,7 @@ export class FinderMoodboard extends ItemView {
   private prepareScrollResult(outcome: SearchOutcome): void {
     const results = outcome.results;
 
-    this.destroyObserver();
-    this.outcome = outcome;
-    this.renderedCount = 0;
-    this.cardContainer.empty();
-    this.sentinel = null;
+    this.clearResults(outcome);
     this.searchBar.setCounterElement(`${results.length} ${i18n.results}`);
     this.loadMoreItems();
   }

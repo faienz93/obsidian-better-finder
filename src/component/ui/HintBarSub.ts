@@ -9,7 +9,6 @@ export class HintBarSub {
   private chips: Map<string, HTMLElement> = new Map();
   private onClick: (value: string) => void;
 
-  /** `cls` names the Filter whose values the bar holds, for its own styling. */
   constructor(parentEl: HTMLElement, onClick: (value: string) => void, cls?: string) {
     this.container = parentEl.createDiv({ cls: ['sub-hint-bar', 'is-hidden', ...(cls ? [cls] : [])] });
     this.onClick = onClick;
@@ -33,7 +32,6 @@ export class HintBarSub {
     }
   }
 
-  /** Shows the bar with the chips of `activeValues` lit: one for a date, several for colours. */
   public show(...activeValues: string[]): void {
     this.container.removeClass('is-hidden');
     this.chips.forEach((chip, value) => {

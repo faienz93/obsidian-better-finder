@@ -1,30 +1,29 @@
 import { App, TFile, Notice } from "obsidian";
 import MiniSearch from 'minisearch';
 import { CommonCache } from "./CommonCache";
-import { escapeRegExp } from "./escapeRegExp";
-
-// The first 10 000 characters are enough to find most notes, and keep indexing fast.
-const MAX_CONTENT_LENGTH = 10000;
+import { getFileText, hasText } from "./fileText";
+import { FreeTextMatch, freeTextWords, SearchEngine } from "./SearchEngine";
 
 interface IndexedDocument {
-  id: string;           // file.path
-  basename: string;     // file.basename (weighted high in the ranking)
-  content: string;      // file content (first MAX_CONTENT_LENGTH characters)
-  mtime: number;        // to track changes
-  extension: string;    // for future filters
+  id: string;
+  basename: string;
+  content: string;
+  mtime: number;
+  extension: string;
 }
 
-/** A file the Index found, with the document terms MiniSearch matched in it. */
 export interface IndexResult {
   file: TFile;
   terms: string[];
 }
 
-export class SearchIndex implements CommonCache {
+export class SearchIndex implements CommonCache, SearchEngine {
   private miniSearch: MiniSearch<IndexedDocument>;
   private app: App;
   private indexedPaths = new Set<string>();
   private isReady = false;
+  private ready!: Promise<void>;
+  private markReady!: () => void;
   private static _instance: SearchIndex | null;
 
   private constructor(app: App) {
@@ -34,16 +33,26 @@ export class SearchIndex implements CommonCache {
       fields: ['basename', 'content'],
       storeFields: ['id', 'mtime', 'extension'],
       searchOptions: {
-        boost: { basename: 5 },         // The title weighs 5x the content
+        boost: { basename: 5 },
         // Fuzzy only on long terms: on short words it gives false positives
         // ("Bacca" → "becca"). See bug B1.
         fuzzy: (term) => term.length >= 6 ? 0.2 : false,
         // Prefix only on the last token: the user is still typing it; the
         // previous ones are complete words.
         prefix: (term, index, terms) => index === terms.length - 1,
-        combineWith: 'AND'              // Every word must be present
+        combineWith: 'AND'
       }
     });
+    this.resetReady();
+  }
+
+  /** Settles once the Index is built; a search waits on it instead of matching some other way. */
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
+  private resetReady(): void {
+    this.ready = new Promise(resolve => { this.markReady = resolve; });
   }
 
   public static getInstance(app: App): SearchIndex {
@@ -54,12 +63,11 @@ export class SearchIndex implements CommonCache {
     return SearchIndex._instance;
   }
 
-  /** Builds the initial index of every markdown file, in batches so the UI is not blocked. */
   async buildIndex(): Promise<void> {
-    const files = this.app.vault.getMarkdownFiles();
+    const files = this.app.vault.getFiles().filter(f => hasText(this.app, f));
     const BATCH_SIZE = 100;
 
-    console.log(`[SearchIndex] Building index for ${files.length} markdown files...`);
+    console.log(`[SearchIndex] Building index for ${files.length} files...`);
     const startTime = Date.now();
 
     const notice = new Notice(`Indexing ${files.length} files...`, 0);
@@ -90,6 +98,7 @@ export class SearchIndex implements CommonCache {
       }
 
       this.isReady = true;
+      this.markReady();
       const elapsed = Date.now() - startTime;
 
       console.log(`[SearchIndex] Index built in ${elapsed}ms`);
@@ -98,6 +107,9 @@ export class SearchIndex implements CommonCache {
       new Notice(`Index ready! (${files.length} files in ${(elapsed / 1000).toFixed(1)}s)`);
     } catch (error) {
       console.error('[SearchIndex] Build failed:', error);
+      // Searches waiting on the build would never settle: they get what the Index holds so far.
+      this.isReady = true;
+      this.markReady();
       notice.hide();
       new Notice('Failed to build search index');
       throw error;
@@ -105,14 +117,15 @@ export class SearchIndex implements CommonCache {
   }
 
   private async indexFile(file: TFile): Promise<IndexedDocument | null> {
-    if (file.extension !== 'md') return null;
-
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const content = await getFileText(this.app, file);
+
+      if (content === null) return null;
+
       const doc: IndexedDocument = {
         id: file.path,
         basename: file.basename,
-        content: content.slice(0, MAX_CONTENT_LENGTH),
+        content,
         mtime: file.stat.mtime,
         extension: file.extension
       };
@@ -161,9 +174,27 @@ export class SearchIndex implements CommonCache {
     }
   }
 
+  /**
+   * The candidate files whose title or Text holds the free text, ranked by MiniSearch. A candidate
+   * the Index does not hold, because it has no Text or its extracted text has not reached the Index
+   * yet, is matched on its title alone, after them.
+   */
+  async match(freeText: string, files: TFile[]): Promise<FreeTextMatch[]> {
+    const candidatePaths = new Set(files.map(f => f.path));
+    const indexed = this.search(freeText)
+      .filter(r => candidatePaths.has(r.file.path))
+      .map(r => ({ file: r.file, words: r.terms }));
+    const foundPaths = new Set(indexed.map(m => m.file.path));
+    const withoutText = files.filter(f => !this.indexedPaths.has(f.path) && !foundPaths.has(f.path));
+    const words = freeTextWords(freeText);
+    const byTitle = this.searchInTitles(freeText, withoutText).map(file => ({ file, words }));
+
+    return [...indexed, ...byTitle];
+  }
+
   /** Re-indexes one file when it changes. */
   async updateFile(file: TFile): Promise<void> {
-    if (file.extension !== 'md') return;
+    if (!hasText(this.app, file)) return;
 
     try {
       if (this.indexedPaths.has(file.path)) {
@@ -206,12 +237,12 @@ export class SearchIndex implements CommonCache {
   // --- CommonCache ---
 
   /**
-   * The index holds markdown plus the external documents other caches hand it
-   * (PDF, OCR), so on delete and rename it must also clean up the non-markdown
-   * paths it indexed.
+   * The index holds every file with a Text plus the external documents other
+   * caches hand it (PDF, OCR), so on delete and rename it must also clean up
+   * the other paths it indexed.
    */
   handles(file: TFile, oldPath?: string): boolean {
-    if (file.extension === 'md') return true;
+    if (hasText(this.app, file)) return true;
 
     // On rename the new path is not indexed yet: the old one is what tells us
     // the file is ours.
@@ -231,11 +262,12 @@ export class SearchIndex implements CommonCache {
   }
 
   /**
-   * Markdown is re-read; external documents are only dropped from the old path,
-   * because their text lives in the cache that produced it, which re-adds them.
+   * A file with a Text is re-read; external documents are only dropped from the
+   * old path, because their text lives in the cache that produced it, which
+   * re-adds them.
    */
   async onRename(file: TFile, oldPath: string): Promise<void> {
-    if (file.extension === 'md') {
+    if (hasText(this.app, file)) {
       await this.renameFile(file, oldPath);
 
       return;
@@ -266,74 +298,20 @@ export class SearchIndex implements CommonCache {
   async rebuild(): Promise<void> {
     this.miniSearch.removeAll();
     this.indexedPaths.clear();
+
+    // While a build is running, searches already wait on its promise: replacing it would strand them.
+    if (this.isReady) {
+      this.resetReady();
+    }
+
     this.isReady = false;
     await this.buildIndex();
   }
 
   /**
-   * Search files using simple text matching
-   * Returns files sorted by relevance
-   */
-  async searchFilesWithoutIndex(freeText: string, files: TFile[]): Promise<TFile[]> {
-    // If no free text, return files as-is
-    if (!freeText) {
-      return files;
-    }
-
-    const searchText = freeText.toLowerCase();
-    // Escaped, or terms with metacharacters (c++, report(2024), 3.5) either break the regex,
-    // losing the content match silently, or act as wildcards.
-    const escaped = escapeRegExp(searchText);
-    const contentRegex = new RegExp(escaped, 'g');
-
-    // Reads files in parallel batches: one at a time blocked the search on large vaults.
-    const BATCH_SIZE = 50;
-    const scoredFiles: Array<{ file: TFile; score: number }> = [];
-
-    for (let i = 0; i < files.length; i += BATCH_SIZE) {
-      const batch = files.slice(i, i + BATCH_SIZE);
-
-      const scored = await Promise.all(batch.map(async (file) => {
-        let score = 0;
-
-        // Search in file name (basename) - higher weight
-        if (file.basename.toLowerCase().includes(searchText)) {
-          score += 10;
-        }
-
-        // For markdown files, search in content
-        if (file.extension === 'md') {
-          try {
-            const content = await this.app.vault.cachedRead(file);
-            const lowerContent = content.toLowerCase();
-            const occurrences = (lowerContent.match(contentRegex) || []).length;
-
-            score += occurrences;
-          } catch (error) {
-            console.error(`Error reading file ${file.path}:`, error);
-          }
-        }
-
-        return { file, score };
-      }));
-
-      for (const sf of scored) {
-        if (sf.score > 0) {
-          scoredFiles.push(sf);
-        }
-      }
-    }
-
-    // Sort by score (highest first)
-    scoredFiles.sort((a, b) => b.score - a.score);
-
-    return scoredFiles.map(sf => sf.file);
-  }
-
-  /**
    * Search only in file names
    */
-  searchInTitlesWithoutIndex(searchText: string, files: TFile[]): TFile[] {
+  searchInTitles(searchText: string, files: TFile[]): TFile[] {
     const lowerSearch = searchText.toLowerCase();
     const scoredFiles: Array<{ file: TFile; score: number }> = [];
 

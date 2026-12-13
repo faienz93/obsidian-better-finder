@@ -40,7 +40,6 @@ export class CardUI {
     return this.el;
   }
 
-  /** Removes every drawn result; also call it when the view closes. */
   public empty(): void {
     this.body.reset();
     this.el.empty();

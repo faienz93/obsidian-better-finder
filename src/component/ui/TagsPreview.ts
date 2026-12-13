@@ -1,6 +1,5 @@
 import "./TagsPreview.css";
 
-// The tag being typed at the end of the query, after its "#".
 const PARTIAL_TAG = /#([a-zA-Z0-9\-/]*)$/;
 
 export class TagsPreview {

@@ -1,6 +1,8 @@
 import { TFile } from 'obsidian';
 import { LatestSearch } from '../src/engine/LatestSearch';
-import { SearchResult } from '../src/Finder';
+import { Finder, SearchOutcome, SearchResult } from '../src/Finder';
+import { SearchIndex } from '../src/engine/SearchIndex';
+import { fakeApp, resetCommonCaches } from './helpers/fakeVault';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -16,7 +18,6 @@ function fakeFile(path: string): TFile {
   return { path } as unknown as TFile;
 }
 
-/** A search source whose answer for each query arrives only when the test releases it. */
 function controlledSource() {
   const pending = new Map<string, (results: SearchResult[]) => void>();
   const source = {
@@ -26,10 +27,8 @@ function controlledSource() {
   return { source, release: (query: string) => pending.get(query)?.([fakeFile(query)]) };
 }
 
-/** Lets timers and promise callbacks queued so far run. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-/** Resolves to the value if the promise settles before the flush, otherwise to 'pending'. */
 async function settledOrPending<T>(promise: Promise<T>): Promise<T | 'pending'> {
   return Promise.race([promise, flush().then(() => 'pending' as const)]);
 }
@@ -75,5 +74,26 @@ describe('LatestSearch', () => {
     release('spring');
 
     expect(await settledOrPending(spring)).toBe('pending');
+  });
+
+  describe('while the Index is being built', () => {
+    beforeEach(resetCommonCaches);
+
+    it('settles only the latest search once the Index is ready', async () => {
+      jest.spyOn(console, 'log').mockImplementation(() => undefined);
+      const app = fakeApp({ 'recipe.md': 'pasta al pomodoro' });
+      const search = new LatestSearch<SearchOutcome>(new Finder(app), 0);
+
+      const past = search.run('past');
+
+      await flush();
+      const pasta = search.run('pasta');
+
+      await flush();
+      await SearchIndex.getInstance(app).buildIndex();
+
+      expect((await pasta).parsed.freeText).toBe('pasta');
+      expect(await settledOrPending(past)).toBe('pending');
+    });
   });
 });

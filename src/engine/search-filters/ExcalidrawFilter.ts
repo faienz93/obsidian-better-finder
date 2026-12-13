@@ -1,6 +1,5 @@
 import { QueryReader, QueryToken } from "./types";
 
-/** Excalidraw drawings are markdown files the Excalidraw plugin flags in their frontmatter. */
 export class ExcalidrawFilter extends QueryReader<'fileTypes'> {
   readonly label = 'excalidraw';
   readonly desc = 'Excalidraw';

@@ -3,7 +3,6 @@ import { App, FileSystemAdapter, TFile } from "obsidian";
 import { SearchIndex } from "./SearchIndex";
 import { CommonCache } from "./CommonCache";
 
-// Extensions the extractor handles: PDF (native text), images (OCR), office documents.
 const PDF_EXTENSIONS = ['pdf'];
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 const OFFICE_EXTENSIONS = ['docx', 'xlsx'];
@@ -14,14 +13,21 @@ export const XBERG_EXTENSIONS = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS, ...OFFI
 const BINARY_CANDIDATES = ['xberg', 'kreuzberg'];
 
 const EXTRACT_TIMEOUT_MS = 60_000;
-const MAX_TEXT_LENGTH = 10_000;
 
-// Persistent cache, relative to the vault root.
 const CACHE_PATH = '.obsidian/plugins/obsidian-better-finder/xberg-cache.json';
+
+// Bump when stored text would differ from what extraction gives now: a cache of another version is
+// dropped and its files extracted again. 2: text is no longer cut at 10 000 characters.
+const CACHE_VERSION = 2;
 
 interface CacheEntry {
   mtime: number;
   text: string;
+}
+
+interface CacheFile {
+  version: number;
+  entries: Record<string, CacheEntry>;
 }
 
 /**
@@ -32,7 +38,7 @@ interface CacheEntry {
 export class XbergExtractor implements CommonCache {
   private static _instance: XbergExtractor | null;
   private app: App;
-  private binary: string | null | undefined; // undefined = not detected yet
+  private binary: string | null | undefined;
   private cache = new Map<string, CacheEntry>();
   // In-flight extractions by path: saving a file twice in a row must not spawn
   // two OCR processes (the mtime cache only helps once the first one is done).
@@ -51,7 +57,6 @@ export class XbergExtractor implements CommonCache {
     return XbergExtractor._instance;
   }
 
-  /** Detects the CLI binary, once. null = not available. */
   async detectBinary(): Promise<string | null> {
     if (this.binary !== undefined) return this.binary;
 
@@ -100,7 +105,6 @@ export class XbergExtractor implements CommonCache {
     console.log(`[XbergExtractor] Indexed ${files.length} PDF/image files`);
   }
 
-  /** (Re)indexes one file, from the vault events. */
   async indexFile(file: TFile): Promise<void> {
     if (!this.handles(file)) return;
 
@@ -115,8 +119,6 @@ export class XbergExtractor implements CommonCache {
       this.scheduleSaveCache();
     }
   }
-
-  // --- CommonCache ---
 
   /** Extraction takes up to 60s: it must not block the event handler. */
   readonly deferred = true;
@@ -169,9 +171,17 @@ export class XbergExtractor implements CommonCache {
   }
 
   /**
-   * A file's extracted text, for text Previews.
-   * null if the binary is missing or the extension is not supported.
+   * The text this cache holds for the file as it is now, without extracting: the file's Text. Text
+   * extracted from an earlier version is not: until a re-extraction succeeds the file has none.
    */
+  extractedText(file: TFile): string | null {
+    if (!this.handles(file)) return null;
+
+    const entry = this.cache.get(file.path);
+
+    return entry && entry.mtime === file.stat.mtime ? entry.text : null;
+  }
+
   async getText(file: TFile): Promise<string | null> {
     if (!this.handles(file)) return null;
 
@@ -186,7 +196,6 @@ export class XbergExtractor implements CommonCache {
     return text;
   }
 
-  /** Extracts the text: mtime cache plus dedup of concurrent extractions. */
   private async extractText(file: TFile): Promise<string | null> {
     const cached = this.cache.get(file.path);
 
@@ -244,9 +253,9 @@ export class XbergExtractor implements CommonCache {
       const json = JSON.parse(raw);
       const text = json.text ?? json.content ?? null;
 
-      return typeof text === 'string' && text.trim() ? text.slice(0, MAX_TEXT_LENGTH) : null;
+      return typeof text === 'string' && text.trim() ? text : null;
     } catch {
-      return raw.slice(0, MAX_TEXT_LENGTH);
+      return raw;
     }
   }
 
@@ -260,8 +269,9 @@ export class XbergExtractor implements CommonCache {
     try {
       if (await this.app.vault.adapter.exists(CACHE_PATH)) {
         const raw = await this.app.vault.adapter.read(CACHE_PATH);
+        const stored = JSON.parse(raw) as Partial<CacheFile>;
 
-        this.cache = new Map(Object.entries(JSON.parse(raw)));
+        this.cache = stored.version === CACHE_VERSION ? new Map(Object.entries(stored.entries ?? {})) : new Map();
       }
     } catch (error) {
       console.error('[XbergExtractor] Failed to load cache:', error);
@@ -276,7 +286,9 @@ export class XbergExtractor implements CommonCache {
       this.saveTimer = null;
 
       try {
-        await this.app.vault.adapter.write(CACHE_PATH, JSON.stringify(Object.fromEntries(this.cache)));
+        const stored: CacheFile = { version: CACHE_VERSION, entries: Object.fromEntries(this.cache) };
+
+        await this.app.vault.adapter.write(CACHE_PATH, JSON.stringify(stored));
       } catch (error) {
         console.error('[XbergExtractor] Failed to save cache:', error);
       }

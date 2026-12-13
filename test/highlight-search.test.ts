@@ -1,17 +1,37 @@
 import { TFile } from "obsidian";
 import { Finder, SearchResult } from "../src/Finder";
 import { SearchUIHelper } from "../src/SearchUIHelper";
+import { SearchIndex } from "../src/engine/SearchIndex";
 import { fakeApp, FakeNote, resetCommonCaches } from "./helpers/fakeVault";
+
+// Free text next to the highlight filter is matched by MiniSearch itself, so this file uses the real one.
+jest.mock('minisearch', () => ({
+  __esModule: true,
+  default: jest.requireActual('../node_modules/minisearch/dist/cjs/index.cjs'),
+}));
 
 const paths = (results: SearchResult[]) => results.map(r => (r as TFile).path).sort();
 
 async function search(vault: Record<string, FakeNote | string>, query: string): Promise<string[]> {
-  const outcome = await new Finder(fakeApp(vault)).getResults(query);
+  // Each call builds its own Vault, so it needs its own Index.
+  resetCommonCaches();
+  const app = fakeApp(vault);
+
+  await SearchIndex.getInstance(app).buildIndex();
+  const outcome = await new Finder(app).getResults(query);
 
   return paths(outcome.results);
 }
 
 describe('Finder.getResults: highlight filter', () => {
+  beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterAll(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     resetCommonCaches();
   });

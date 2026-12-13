@@ -1,7 +1,7 @@
 import { App, TFile } from "obsidian";
+import { isMarkdown } from "../file-type/note";
 import { QueryToken, SearchFilter, TaskStatus } from "./types";
 
-/** A checkbox counts as done when Obsidian reports its status char as `x` or `X`. */
 export function isDoneTask(task: string | undefined): boolean {
   return task === 'x' || task === 'X';
 }
@@ -32,7 +32,7 @@ export class TaskFilter extends SearchFilter<'taskFilter'> {
     if (!taskFilter) return files;
 
     return files.filter(file => {
-      if (file.extension !== 'md') return false;
+      if (!isMarkdown(file)) return false;
       const cache = app.metadataCache.getFileCache(file);
 
       if (!cache?.listItems) return false;

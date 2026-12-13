@@ -2,37 +2,30 @@ import { App, ListItemCache, TFile } from "obsidian";
 import { SearchOutcome } from "../Finder";
 import { ImagePreview } from "../component/ui/ImagePreview";
 import { getFileTags } from "./fileTags";
-import { isNote } from "./excalidraw";
+import { isNote } from "./file-type/note";
+import { showsOccurrences } from "./fileText";
 import { fileTypeIcon, FileTypeIcon } from "./fileTypeIcon";
 import { isDoneTask } from "./search-filters/TaskFilter";
 import { matchesTag } from "./search-filters/TagsFilter";
 import { HighlightCriterion, TaskStatus } from "./search-filters/types";
 
-/** What one result shows, decided once from the file and the whole query. */
 export interface ResultData {
   file: TFile;
   tags: string[];
-  /** The tags of `tags` the query asked for, nested ones included. */
   searchedTags: string[];
-  /** Undefined for a note; every other file type, Excalidraw drawings included, shows an icon next to the title. */
   typeIcon?: FileTypeIcon;
   taskInfo?: {
     done: number;
     total: number;
   };
   renderPreview?: boolean;
-  /** Words whose Occurrences the Body shows: the ones the search matched. Empty for no Occurrences. */
   snippetWords: string[];
-  /** With a task filter: the lines of the tasks it asked for, which the Body shows. */
   taskLines: TaskLine[];
-  /** With the highlight filter, for a note: which of its Highlights the Body shows. */
   highlightCriterion?: HighlightCriterion;
-  /** A Card showing Occurrences or Highlights offers a button that switches its Body to the Preview and back. */
   offersPreview: boolean;
 }
 
 export interface TaskLine {
-  /** Zero-based line of the note. */
   line: number;
   done: boolean;
 }
@@ -42,8 +35,7 @@ export function buildResultData(app: App, file: TFile, outcome: SearchOutcome): 
   const { parsed } = outcome;
   const tags = getFileTags(file, app);
   const searchedTags = tags.filter(tag => parsed.tags.some(queryTag => matchesTag(tag, queryTag)));
-  // A drawing's text is its encoded scene: it shows its Preview, never Occurrences.
-  const snippetWords = isNote(app, file) ? outcome.matchedWords.get(file.path) ?? [] : [];
+  const snippetWords = showsOccurrences(app, file) ? outcome.matchedWords.get(file.path) ?? [] : [];
   const tasks = parsed.taskFilter ? tasksOf(app, file) : [];
   const taskLines = isNote(app, file) && parsed.taskFilter ? pickTaskLines(tasks, parsed.taskFilter) : [];
   const highlightCriterion = isNote(app, file) ? parsed.highlightFilter : undefined;

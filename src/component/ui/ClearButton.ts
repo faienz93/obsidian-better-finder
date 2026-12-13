@@ -1,7 +1,6 @@
 import { i18n } from "src/const";
 import "./ClearButton.css";
 
-/** The x at the end of a search input: shown while the input holds a Query, it empties it on click. */
 export class ClearButton {
   private buttonEl: HTMLElement;
 

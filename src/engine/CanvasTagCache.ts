@@ -1,5 +1,7 @@
 import { App, TFile } from "obsidian";
 import { CommonCache } from "./CommonCache";
+import { isCanvas } from "./file-type/canvas";
+import { getFileText } from "./fileText";
 
 interface CanvasTagEntry {
   mtime: number;
@@ -7,8 +9,8 @@ interface CanvasTagEntry {
 }
 
 /**
- * Tags found in the text nodes of .canvas files. Canvases never reach Obsidian's metadataCache,
- * so the tags are read from the JSON; the cache makes the lookup synchronous for TagsFilter.
+ * Tags written in the Text of .canvas files. Canvases never reach Obsidian's metadataCache, so the
+ * tags are read from their Text; the cache makes the lookup synchronous for TagsFilter.
  * Built at startup (main.ts) and kept current by vault events.
  */
 export class CanvasTagCache implements CommonCache {
@@ -29,7 +31,7 @@ export class CanvasTagCache implements CommonCache {
   }
 
   async buildCache(): Promise<void> {
-    const canvases = this.app.vault.getFiles().filter(f => f.extension === 'canvas');
+    const canvases = this.app.vault.getFiles().filter(isCanvas);
 
     for (const file of canvases) {
       await this.updateFile(file);
@@ -37,12 +39,12 @@ export class CanvasTagCache implements CommonCache {
   }
 
   async updateFile(file: TFile): Promise<void> {
-    if (file.extension !== 'canvas') return;
+    if (!isCanvas(file)) return;
 
     try {
-      const content = await this.app.vault.cachedRead(file);
+      const text = await getFileText(this.app, file);
 
-      this.cache.set(file.path, { mtime: file.stat.mtime, tags: this.extractTags(content) });
+      this.cache.set(file.path, { mtime: file.stat.mtime, tags: this.extractTags(text ?? '') });
     } catch (error) {
       console.error(`[CanvasTagCache] Error reading ${file.path}:`, error);
       this.cache.delete(file.path);
@@ -61,7 +63,7 @@ export class CanvasTagCache implements CommonCache {
   // --- CommonCache ---
 
   handles(file: TFile): boolean {
-    return file.extension === 'canvas';
+    return isCanvas(file);
   }
 
   async onCreate(file: TFile): Promise<void> {
@@ -107,22 +109,7 @@ export class CanvasTagCache implements CommonCache {
     return entry.tags;
   }
 
-  private extractTags(content: string): string[] {
-    try {
-      const data = JSON.parse(content);
-      const tags = new Set<string>();
-
-      for (const node of data?.nodes ?? []) {
-        if (typeof node?.text === 'string') {
-          for (const match of node.text.match(/#([a-zA-Z0-9][\w\-/]*)/g) ?? []) {
-            tags.add(match);
-          }
-        }
-      }
-
-      return [...tags];
-    } catch {
-      return [];
-    }
+  private extractTags(text: string): string[] {
+    return [...new Set(text.match(/#([a-zA-Z0-9][\w\-/]*)/g) ?? [])];
   }
 }

@@ -1,6 +1,7 @@
 import { App, Component, setIcon } from "obsidian";
 import { i18n } from "../../const";
 import { ResultData } from "../../engine/ResultData";
+import { getFileText } from "../../engine/fileText";
 import { bodyText, HighlightPassage, MAX_HIGHLIGHTS, MAX_TASK_LINES, Passage, TaskText } from "../../engine/occurrences";
 import { ModalItem } from "../Modal/ModalItem";
 import { ImagePreview } from "./ImagePreview";
@@ -19,12 +20,10 @@ export class Body {
 
   constructor(private app: App, private component: Component) {}
 
-  /** Forgets the results drawn so far: call it before drawing a new set of results, and on close. */
   public reset(): void {
     this.visibility.reset();
   }
 
-  /** Highlights, task lines and Occurrences under the metadata, the Preview beside the text. */
   public drawInItem(data: ResultData, item: ModalItem): void {
     const textEl = hasText(data) ? item.setSnippet() : null;
     const previewEl = data.renderPreview ? item.setPreview() : null;
@@ -36,10 +35,6 @@ export class Body {
     });
   }
 
-  /**
-   * Every Highlight, task line and passage, scrolling inside the Card's fixed height; or the Preview.
-   * Drawn Highlights or Occurrences get the button that switches to the Preview when the Data offers it.
-   */
   public drawInCard(data: ResultData, cardEl: HTMLElement): void {
     const textEl = hasText(data) ? cardEl.createDiv({ cls: 'body-card-text' }) : null;
     const previewEl = data.renderPreview ? cardEl.createDiv({ cls: 'finder-view-preview' }) : null;
@@ -126,29 +121,27 @@ export class Body {
     return new ImagePreview(this.app, this.component).load(data.file, el);
   }
 
-  /**
-   * `drawn` is false when the note holds none of the Highlights, task lines or Occurrences the Data
-   * asked for; `occurrencesOrHighlights` is true when Highlights or Occurrences were drawn.
-   */
   private async drawText(
     data: ResultData,
     el: HTMLElement,
     layout: BodyLayout
   ): Promise<{ drawn: boolean; occurrencesOrHighlights: boolean }> {
-    let content: string;
+    let text: string | null;
 
     try {
-      content = await this.app.vault.cachedRead(data.file);
+      text = await getFileText(this.app, data.file);
     } catch {
       // An unreadable file keeps its title and metadata: the result is still valid. No Preview
       // either, since it would read the same file.
       return { drawn: true, occurrencesOrHighlights: false };
     }
 
+    if (text === null) return { drawn: false, occurrencesOrHighlights: false };
+
     // A Card scrolls, so it leaves no Highlight or task line out.
     const scrolls = layout === 'card';
     const { highlights, hiddenHighlights, passages, tasks, hiddenTasks } = bodyText(
-      content,
+      text,
       data.snippetWords,
       data.taskLines,
       data.highlightCriterion,
@@ -176,7 +169,6 @@ export class Body {
     return { drawn: occurrencesOrHighlights || tasks.length > 0, occurrencesOrHighlights };
   }
 
-  /** One Highlight passage per line, then the count of those left out. */
   private drawHighlights(el: HTMLElement, highlights: HighlightPassage[], hiddenHighlights: number): void {
     const highlightsEl = el.createDiv({ cls: 'body-highlights' });
 

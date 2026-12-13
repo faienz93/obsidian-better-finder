@@ -1,6 +1,8 @@
 import { App, Component, TFile, MarkdownRenderer, setIcon } from "obsidian";
 import { XbergExtractor } from "../../engine/XbergExtractor";
-import { isDrawingDataExposed, isExcalidraw } from "../../engine/excalidraw";
+import { isDrawingDataExposed, isExcalidraw } from "../../engine/file-type/excalidraw";
+import { isMarkdown } from "../../engine/file-type/note";
+import { isJson } from "../../engine/file-type/json";
 import { i18n } from "../../const";
 import { CodePreview } from "./CodePreview";
 import { PdfPreview } from "./PdfPreview";
@@ -11,23 +13,23 @@ const OFFICE_ICONS: Record<string, string> = {
   xlsx: 'table',
 };
 
-const EMBED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'canvas', 'pdf'];
+const EMBED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'canvas', 'base', 'pdf'];
 
 export class ImagePreview {
-  constructor(private app: App, private component: Component) {}
+  constructor(private app: App, private component: Component) { }
 
   /**
    * The single answer to "does this file get a Preview?", shared by every UI.
-   * A note showing a Snippet gets none: the Snippet already shows its content.
+   * A file showing Occurrences gets none: they already show its content.
    */
   public static hasPreview(app: App, file: TFile, options: { hasSnippet: boolean }): boolean {
     const ext = file.extension.toLowerCase();
 
-    if (ext === 'md') {
-      return isExcalidraw(app, file) || !options.hasSnippet;
-    }
+    if (options.hasSnippet && !isExcalidraw(app, file)) return false;
 
-    return EMBED_EXTENSIONS.includes(ext) || ext === 'json' || ext in OFFICE_ICONS;
+    if (isMarkdown(file)) return true;
+
+    return EMBED_EXTENSIONS.includes(ext) || isJson(file) || ext in OFFICE_ICONS;
   }
 
   public async load(file: TFile, containerEl: HTMLElement): Promise<void> {
@@ -35,8 +37,7 @@ export class ImagePreview {
     const ext = file.extension.toLowerCase();
 
     try {
-      // Excalidraw drawings are .md files but render as an embed, like images.
-      if (ext === 'md' && !isExcalidraw(this.app, file)) {
+      if (isMarkdown(file) && !isExcalidraw(this.app, file)) {
         const rawContent = await this.app.vault.cachedRead(file);
         const cleaned = rawContent.replace(/^---[\s\S]*?---\n?/, '').slice(0, 500);
 
@@ -45,7 +46,7 @@ export class ImagePreview {
         return;
       }
 
-      if (ext === 'json') {
+      if (isJson(file)) {
         containerEl.addClass('code-thumbnail');
         const rawContent = await this.app.vault.cachedRead(file);
 
@@ -66,7 +67,7 @@ export class ImagePreview {
         return;
       }
 
-      if (ext === 'md' && isDrawingDataExposed(await this.app.vault.cachedRead(file))) {
+      if (isMarkdown(file) && isDrawingDataExposed(await this.app.vault.cachedRead(file))) {
         this.drawBrokenDrawing(containerEl);
 
         return;
