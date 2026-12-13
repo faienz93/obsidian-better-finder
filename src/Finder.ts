@@ -1,6 +1,7 @@
 import { App, TFile, Command, Notice, EventRef } from "obsidian";
 import { i18n } from "./const";
 import { SearchStrategyFactory, ParsedQuery } from "./engine/SearchStrategy";
+import { SearchIndex } from "./engine/SearchIndex";
 import { ModalItem } from "./component/Modal/ModalItem";
 import { HintsType } from "./component/ui/HintBar";
 
@@ -74,6 +75,13 @@ export class Finder {
       cmd.name.toLowerCase().includes(lowerSearch) ||
       (cmd.id && cmd.id.toLowerCase().includes(lowerSearch))
     );
+  }
+
+  /** True if the Query has free text and the Index is still being built, so its search will wait. */
+  waitsForIndex(query: string): boolean {
+    const parsed = this.factory.parse(query);
+
+    return !parsed.isCommandMode && parsed.freeText !== '' && !SearchIndex.getInstance(this.app).isIndexReady();
   }
 
   async getResults(query: string): Promise<SearchOutcome> {

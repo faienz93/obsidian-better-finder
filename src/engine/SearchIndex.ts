@@ -1,7 +1,6 @@
 import { App, TFile, Notice } from "obsidian";
 import MiniSearch from 'minisearch';
 import { CommonCache } from "./CommonCache";
-import { escapeRegExp } from "./escapeRegExp";
 import { getFileText, hasText } from "./fileText";
 import { FreeTextMatch, freeTextWords, SearchEngine } from "./SearchEngine";
 
@@ -26,6 +25,8 @@ export class SearchIndex implements CommonCache, SearchEngine {
   private app: App;
   private indexedPaths = new Set<string>();
   private isReady = false;
+  private ready!: Promise<void>;
+  private markReady!: () => void;
   private static _instance: SearchIndex | null;
 
   private constructor(app: App) {
@@ -45,6 +46,16 @@ export class SearchIndex implements CommonCache, SearchEngine {
         combineWith: 'AND'
       }
     });
+    this.resetReady();
+  }
+
+  /** Settles once the Index is built; a search waits on it instead of matching some other way. */
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
+  private resetReady(): void {
+    this.ready = new Promise(resolve => { this.markReady = resolve; });
   }
 
   public static getInstance(app: App): SearchIndex {
@@ -90,6 +101,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
       }
 
       this.isReady = true;
+      this.markReady();
       const elapsed = Date.now() - startTime;
 
       console.log(`[SearchIndex] Index built in ${elapsed}ms`);
@@ -98,6 +110,9 @@ export class SearchIndex implements CommonCache, SearchEngine {
       new Notice(`Index ready! (${files.length} files in ${(elapsed / 1000).toFixed(1)}s)`);
     } catch (error) {
       console.error('[SearchIndex] Build failed:', error);
+      // Searches waiting on the build would never settle: they get what the Index holds so far.
+      this.isReady = true;
+      this.markReady();
       notice.hide();
       new Notice('Failed to build search index');
       throw error;
@@ -286,66 +301,14 @@ export class SearchIndex implements CommonCache, SearchEngine {
   async rebuild(): Promise<void> {
     this.miniSearch.removeAll();
     this.indexedPaths.clear();
+
+    // While a build is running, searches already wait on its promise: replacing it would strand them.
+    if (this.isReady) {
+      this.resetReady();
+    }
+
     this.isReady = false;
     await this.buildIndex();
-  }
-
-  /**
-   * Search files using simple text matching
-   * Returns files sorted by relevance
-   */
-  async searchFilesWithoutIndex(freeText: string, files: TFile[]): Promise<TFile[]> {
-    // If no free text, return files as-is
-    if (!freeText) {
-      return files;
-    }
-
-    const searchText = freeText.toLowerCase();
-    // Escaped, or terms with metacharacters (c++, report(2024), 3.5) either break the regex,
-    // losing the content match silently, or act as wildcards.
-    const escaped = escapeRegExp(searchText);
-    const contentRegex = new RegExp(escaped, 'g');
-
-    // Reads files in parallel batches: one at a time blocked the search on large vaults.
-    const BATCH_SIZE = 50;
-    const scoredFiles: Array<{ file: TFile; score: number }> = [];
-
-    for (let i = 0; i < files.length; i += BATCH_SIZE) {
-      const batch = files.slice(i, i + BATCH_SIZE);
-
-      const scored = await Promise.all(batch.map(async (file) => {
-        let score = 0;
-
-        // Search in file name (basename) - higher weight
-        if (file.basename.toLowerCase().includes(searchText)) {
-          score += 10;
-        }
-
-        // Files with a Text: search in it
-        try {
-          const text = await getFileText(this.app, file);
-
-          if (text !== null) {
-            score += (text.toLowerCase().match(contentRegex) || []).length;
-          }
-        } catch (error) {
-          console.error(`Error reading file ${file.path}:`, error);
-        }
-
-        return { file, score };
-      }));
-
-      for (const sf of scored) {
-        if (sf.score > 0) {
-          scoredFiles.push(sf);
-        }
-      }
-    }
-
-    // Sort by score (highest first)
-    scoredFiles.sort((a, b) => b.score - a.score);
-
-    return scoredFiles.map(sf => sf.file);
   }
 
   /**

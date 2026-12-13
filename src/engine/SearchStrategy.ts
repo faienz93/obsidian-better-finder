@@ -1,7 +1,7 @@
 import { App, TFile } from "obsidian";
 import { HintsType } from "src/component/ui/HintBar";
 import { SearchIndex } from "./SearchIndex";
-import { freeTextWords, SearchEngine } from "./SearchEngine";
+import { SearchEngine } from "./SearchEngine";
 import {
   ParsedQuery, QueryField, QueryReader, QueryToken, Narrowing,
   TagsFilter, ModifiedFilter, CreatedFilter,
@@ -136,20 +136,17 @@ export class SearchStrategyFactory {
 
     const searchIndex = SearchIndex.getInstance(app);
 
+    // A Query typed while the Index is built waits for it: there is no second way of matching.
+    await searchIndex.whenReady();
+
     // Filters only narrowed the candidates: the Search engine matches them whatever the filters were.
-    if (searchIndex.isIndexReady()) {
-      const engine: SearchEngine = searchIndex;
-      const matches = await engine.match(parsed.freeText, files);
+    const engine: SearchEngine = searchIndex;
+    const matches = await engine.match(parsed.freeText, files);
 
-      return {
-        files: matches.map(m => m.file),
-        matchedWords: new Map<string, string[]>(matches.map(m => [m.file.path, m.words])),
-      };
-    }
-
-    const found = await searchIndex.searchFilesWithoutIndex(parsed.freeText, files);
-
-    return { files: found, matchedWords: new Map<string, string[]>(found.map(f => [f.path, freeTextWords(parsed.freeText)])) };
+    return {
+      files: matches.map(m => m.file),
+      matchedWords: new Map<string, string[]>(matches.map(m => [m.file.path, m.words])),
+    };
   }
 
   parse(input: string): ParsedQuery {

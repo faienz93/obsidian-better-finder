@@ -1,6 +1,8 @@
 import { TFile } from 'obsidian';
 import { LatestSearch } from '../src/engine/LatestSearch';
-import { SearchResult } from '../src/Finder';
+import { Finder, SearchOutcome, SearchResult } from '../src/Finder';
+import { SearchIndex } from '../src/engine/SearchIndex';
+import { fakeApp, resetCommonCaches } from './helpers/fakeVault';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -72,5 +74,26 @@ describe('LatestSearch', () => {
     release('spring');
 
     expect(await settledOrPending(spring)).toBe('pending');
+  });
+
+  describe('while the Index is being built', () => {
+    beforeEach(resetCommonCaches);
+
+    it('settles only the latest search once the Index is ready', async () => {
+      jest.spyOn(console, 'log').mockImplementation(() => undefined);
+      const app = fakeApp({ 'recipe.md': 'pasta al pomodoro' });
+      const search = new LatestSearch<SearchOutcome>(new Finder(app), 0);
+
+      const past = search.run('past');
+
+      await flush();
+      const pasta = search.run('pasta');
+
+      await flush();
+      await SearchIndex.getInstance(app).buildIndex();
+
+      expect((await pasta).parsed.freeText).toBe('pasta');
+      expect(await settledOrPending(past)).toBe('pending');
+    });
   });
 });

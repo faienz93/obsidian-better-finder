@@ -11,9 +11,11 @@ jest.mock('minisearch', () => ({
   default: jest.requireActual('../node_modules/minisearch/dist/cjs/index.cjs'),
 }));
 
-async function search(app: App, query: string, { withIndex = false } = {}): Promise<Map<string, ResultData>> {
-  if (withIndex) {
-    await SearchIndex.getInstance(app).buildIndex();
+async function search(app: App, query: string): Promise<Map<string, ResultData>> {
+  const index = SearchIndex.getInstance(app);
+
+  if (!index.isIndexReady()) {
+    await index.buildIndex();
   }
 
   const outcome = await new Finder(app).getResults(query);
@@ -146,7 +148,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('with ciao mondo, a note shows the Occurrences of both words and no Preview', async () => {
       const app = fakeApp({ 'greeting.md': { content: 'ciao a tutti\n\nil mondo intero' } });
 
-      const data = (await search(app, 'ciao mondo', { withIndex: true })).get('greeting.md');
+      const data = (await search(app, 'ciao mondo')).get('greeting.md');
 
       expect(data?.snippetWords).toEqual(['ciao', 'mondo']);
       expect(data?.renderPreview).toBe(false);
@@ -155,7 +157,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('a note showing Occurrences offers its Preview on request', async () => {
       const app = fakeApp({ 'greeting.md': { content: 'ciao a tutti' } });
 
-      const data = (await search(app, 'ciao', { withIndex: true })).get('greeting.md');
+      const data = (await search(app, 'ciao')).get('greeting.md');
 
       expect(data?.offersPreview).toBe(true);
     });
@@ -163,7 +165,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('with a misspelt word, the Occurrences look for the word the search accepted', async () => {
       const app = fakeApp({ 'layers.md': { content: 'Notes on software architettura and layers' } });
 
-      const data = (await search(app, 'architetura', { withIndex: true })).get('layers.md');
+      const data = (await search(app, 'architetura')).get('layers.md');
 
       expect(data?.snippetWords).toEqual(['architettura']);
     });
@@ -171,7 +173,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('with the start of a word, the Occurrences look for the full word', async () => {
       const app = fakeApp({ 'recipe.md': { content: 'pasta al pomodoro' } });
 
-      const data = (await search(app, 'pomo', { withIndex: true })).get('recipe.md');
+      const data = (await search(app, 'pomo')).get('recipe.md');
 
       expect(data?.snippetWords).toEqual(['pomodoro']);
     });
@@ -190,7 +192,7 @@ describe('buildResultData: what a result shows for a query', () => {
         'sketch.md': { content: 'ciao drawing data', cache: { frontmatter: { 'excalidraw-plugin': 'parsed' } } },
       });
 
-      const data = (await search(app, 'ciao', { withIndex: true })).get('sketch.md');
+      const data = (await search(app, 'ciao')).get('sketch.md');
 
       expect(data?.snippetWords).toEqual([]);
       expect(data?.renderPreview).toBe(true);
@@ -222,7 +224,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('with ciao task:, a note shows both its Occurrences and its task lines', async () => {
       const app = fakeApp({ 'alpha.md': ALPHA });
 
-      const data = (await search(app, 'ciao task:', { withIndex: true })).get('alpha.md');
+      const data = (await search(app, 'ciao task:')).get('alpha.md');
 
       expect(data?.snippetWords).toEqual(['ciao']);
       expect(data?.taskLines.map(t => t.line)).toEqual([1, 2, 3]);
@@ -273,7 +275,7 @@ describe('buildResultData: what a result shows for a query', () => {
       const board = { nodes: [{ id: 'a1', type: 'text', text: 'ciao a tutti', x: 0, y: 0 }], edges: [] };
       const app = fakeApp({ 'board.canvas': { content: JSON.stringify(board) } });
 
-      const data = (await search(app, 'ciao', { withIndex: true })).get('board.canvas');
+      const data = (await search(app, 'ciao')).get('board.canvas');
 
       expect(data?.snippetWords).toEqual(['ciao']);
       expect(data?.renderPreview).toBe(false);
@@ -287,7 +289,7 @@ describe('buildResultData: what a result shows for a query', () => {
     ])('a %s file found by free text shows its Occurrences and offers its Preview on request', async (_, path, content) => {
       const app = fakeApp({ [path]: { content } });
 
-      const data = (await search(app, 'ciao', { withIndex: true })).get(path);
+      const data = (await search(app, 'ciao')).get(path);
 
       expect(data?.snippetWords).toEqual(['ciao']);
       expect(data?.renderPreview).toBe(false);
@@ -310,7 +312,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('a PDF without extracted text, found by its title, shows its Preview, not Occurrences', async () => {
       const app = fakeApp({ 'fattura.pdf': {} });
 
-      const data = (await search(app, 'pdf fattura', { withIndex: true })).get('fattura.pdf');
+      const data = (await search(app, 'pdf fattura')).get('fattura.pdf');
 
       expect(data?.snippetWords).toEqual([]);
       expect(data?.renderPreview).toBe(true);
@@ -320,7 +322,7 @@ describe('buildResultData: what a result shows for a query', () => {
     it('a non-markdown file found by free text shows its Preview, not Occurrences', async () => {
       const app = fakeApp({ 'ciao-diagram.png': {} });
 
-      const data = (await search(app, 'ciao', { withIndex: true })).get('ciao-diagram.png');
+      const data = (await search(app, 'ciao')).get('ciao-diagram.png');
 
       expect(data?.snippetWords).toEqual([]);
       expect(data?.renderPreview).toBe(true);

@@ -1,4 +1,5 @@
 import { Command, TFile } from "obsidian";
+import MiniSearch from "minisearch";
 import { Finder, SearchResult } from "../src/Finder";
 import { SearchIndex } from "../src/engine/SearchIndex";
 import { fakeApp, resetCommonCaches } from "./helpers/fakeVault";
@@ -18,6 +19,14 @@ const VAULT = {
   'architettura-diagram.png': '',
 };
 
+async function finderWithIndex(contentByPath: Record<string, string>): Promise<Finder> {
+  const app = fakeApp(contentByPath);
+
+  await SearchIndex.getInstance(app).buildIndex();
+
+  return new Finder(app);
+}
+
 describe('Finder.getResults: search outcome', () => {
   beforeAll(() => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -32,14 +41,6 @@ describe('Finder.getResults: search outcome', () => {
   });
 
   describe('through the Index', () => {
-    async function finderWithIndex(contentByPath: Record<string, string>): Promise<Finder> {
-      const app = fakeApp(contentByPath);
-
-      await SearchIndex.getInstance(app).buildIndex();
-
-      return new Finder(app);
-    }
-
     it('carries the parsed query', async () => {
       const finder = await finderWithIndex(VAULT);
 
@@ -85,14 +86,87 @@ describe('Finder.getResults: search outcome', () => {
     });
   });
 
-  describe('without the Index', () => {
-    it('reports the words of the free text', async () => {
+  describe('while the Index is being built', () => {
+    const pendingOrSettled = <T>(promise: Promise<T>) =>
+      Promise.race([promise.then(() => 'settled' as const), new Promise(resolve => setTimeout(() => resolve('pending'), 5))]);
+
+    it('waits for the Index, then returns what the same Query returns afterwards', async () => {
+      const app = fakeApp(VAULT);
+      const finder = new Finder(app);
+
+      const early = finder.getResults('pasta pomodoro');
+
+      expect(await pendingOrSettled(early)).toBe('pending');
+
+      await SearchIndex.getInstance(app).buildIndex();
+
+      const later = await finder.getResults('pasta pomodoro');
+
+      expect(paths((await early).results)).toEqual(['recipe.md']);
+      expect(paths((await early).results)).toEqual(paths(later.results));
+      expect((await early).matchedWords).toEqual(later.matchedWords);
+    });
+
+    it('settles a waiting Query even when the build fails', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const addAll = jest.spyOn(MiniSearch.prototype, 'addAll').mockImplementation(() => {
+        throw new Error('broken');
+      });
+      const app = fakeApp(VAULT);
+      const early = new Finder(app).getResults('pasta');
+
+      await expect(SearchIndex.getInstance(app).buildIndex()).rejects.toThrow('broken');
+      addAll.mockRestore();
+
+      expect(await pendingOrSettled(early)).toBe('settled');
+    });
+
+    it('tells the views which Query waits for the Index', async () => {
+      const app = fakeApp(VAULT);
+      const finder = new Finder(app);
+
+      expect(finder.waitsForIndex('pasta')).toBe(true);
+      expect(finder.waitsForIndex('png')).toBe(false);
+      expect(finder.waitsForIndex('> toggle')).toBe(false);
+
+      await SearchIndex.getInstance(app).buildIndex();
+
+      expect(finder.waitsForIndex('pasta')).toBe(false);
+    });
+
+    it('answers a Query without free text at once', async () => {
       const finder = new Finder(fakeApp(VAULT));
 
-      const outcome = await finder.getResults('Pasta al');
+      expect(await pendingOrSettled(finder.getResults('png'))).toBe('settled');
+    });
+  });
 
-      expect(paths(outcome.results)).toEqual(['recipe.md']);
-      expect(outcome.matchedWords.get('recipe.md')).toEqual(['pasta', 'al']);
+  describe('words with regex metacharacters match literally', () => {
+    it('finds c++', async () => {
+      const finder = await finderWithIndex({
+        'cpp.md': 'Guida al linguaggio c++ e alla STL',
+        'altro.md': 'Testo senza il termine',
+      });
+
+      expect(paths((await finder.getResults('c++')).results)).toEqual(['cpp.md']);
+    });
+
+    it('does not read the dot as a wildcard (3.5 is not 315)', async () => {
+      const finder = await finderWithIndex({
+        'esatto.md': 'versione 3.5 stabile',
+        'falso.md': 'codice 315 di errore',
+      });
+
+      expect(paths((await finder.getResults('3.5')).results)).toEqual(['esatto.md']);
+    });
+
+    it('finds report(2024)', async () => {
+      const finder = await finderWithIndex({
+        'note.md': 'funzione report(2024) chiamata qui',
+        'altro.md': 'report annuale',
+      });
+
+      expect(paths((await finder.getResults('report(2024)')).results)).toEqual(['note.md']);
     });
   });
 
