@@ -20,6 +20,9 @@ their position in the query, and owns the narrowing it performs. A `key:value` w
 claims is read as a frontmatter property. A filter only narrows the set of files; it never changes
 how a file is matched against the free text. `canvas ciao` returns exactly the canvases that `ciao`
 alone would return.
+A filter is coloured inside the query as it is typed, by the same rule that lights its Filter chip:
+once its shape is recognised, whatever its value and even half typed. Free text stays uncoloured;
+in command mode only the `>` is coloured. All filters share one colour.
 _Avoid_: strategy, modifier, operator, facet
 
 **Free text**:
