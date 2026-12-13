@@ -1,7 +1,9 @@
-import { Command, TFile } from "obsidian";
+import { App, Command, FileSystemAdapter, TFile } from "obsidian";
 import MiniSearch from "minisearch";
+import { execFile } from "child_process";
 import { Finder, SearchResult } from "../src/Finder";
 import { SearchIndex } from "../src/engine/SearchIndex";
+import { XbergExtractor } from "../src/engine/XbergExtractor";
 import { fakeApp, resetCommonCaches } from "./helpers/fakeVault";
 
 // The fuzzy and prefix matching under test belong to MiniSearch itself, so this file uses the real one.
@@ -9,6 +11,23 @@ jest.mock('minisearch', () => ({
   __esModule: true,
   default: jest.requireActual('../node_modules/minisearch/dist/cjs/index.cjs'),
 }));
+
+jest.mock('child_process', () => ({ execFile: jest.fn() }));
+
+/**
+ * Stands for an installed Sidecar that returns `text` for every file it extracts. The extractor
+ * persists its cache with window.setTimeout, absent in Node: a stub whose timer never fires.
+ */
+function fakeSidecar(app: App, text: string): void {
+  (globalThis as any).window ??= { setTimeout: () => 0, clearTimeout: () => undefined };
+  (app.vault as any).adapter = Object.assign(new FileSystemAdapter(), {
+    getFullPath: (path: string) => `/vault/${path}`,
+    exists: async () => false,
+  });
+  (execFile as unknown as jest.Mock).mockImplementation((_binary, args: string[], _options, callback) => {
+    callback(null, args[0] === 'extract' ? JSON.stringify({ text }) : '');
+  });
+}
 
 const paths = (results: SearchResult[]) => results.map(r => (r as TFile).path);
 
@@ -85,6 +104,18 @@ describe('Finder.getResults: search outcome', () => {
       const outcome = await finder.getResults('zanzibar');
 
       expect(paths(outcome.results)).toEqual(['long.md']);
+    });
+
+    it('finds a word placed after the first 10 000 characters of the extracted text of a PDF', async () => {
+      const app = fakeApp({ 'notes.md': 'nothing here', 'invoice.pdf': '' });
+
+      fakeSidecar(app, `${'filler '.repeat(2000)}zanzibar`);
+      await SearchIndex.getInstance(app).buildIndex();
+      await XbergExtractor.getInstance(app).indexAll();
+
+      const outcome = await new Finder(app).getResults('zanzibar');
+
+      expect(paths(outcome.results)).toEqual(['invoice.pdf']);
     });
 
     it('reports the free text words for a non-markdown file found by its name', async () => {

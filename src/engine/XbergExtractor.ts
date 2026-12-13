@@ -13,7 +13,6 @@ export const XBERG_EXTENSIONS = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS, ...OFFI
 const BINARY_CANDIDATES = ['xberg', 'kreuzberg'];
 
 const EXTRACT_TIMEOUT_MS = 60_000;
-const MAX_TEXT_LENGTH = 10_000;
 
 const CACHE_PATH = '.obsidian/plugins/obsidian-better-finder/xberg-cache.json';
 
@@ -245,9 +244,9 @@ export class XbergExtractor implements CommonCache {
       const json = JSON.parse(raw);
       const text = json.text ?? json.content ?? null;
 
-      return typeof text === 'string' && text.trim() ? text.slice(0, MAX_TEXT_LENGTH) : null;
+      return typeof text === 'string' && text.trim() ? text : null;
     } catch {
-      return raw.slice(0, MAX_TEXT_LENGTH);
+      return raw;
     }
   }
 
