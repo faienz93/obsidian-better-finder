@@ -190,7 +190,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
     const foundPaths = new Set(indexed.map(m => m.file.path));
     const withoutText = files.filter(f => !this.indexedPaths.has(f.path) && !foundPaths.has(f.path));
     const words = freeTextWords(freeText);
-    const byTitle = this.searchInTitlesWithoutIndex(freeText, withoutText).map(file => ({ file, words }));
+    const byTitle = this.searchInTitles(freeText, withoutText).map(file => ({ file, words }));
 
     return [...indexed, ...byTitle];
   }
@@ -314,7 +314,7 @@ export class SearchIndex implements CommonCache, SearchEngine {
   /**
    * Search only in file names
    */
-  searchInTitlesWithoutIndex(searchText: string, files: TFile[]): TFile[] {
+  searchInTitles(searchText: string, files: TFile[]): TFile[] {
     const lowerSearch = searchText.toLowerCase();
     const scoredFiles: Array<{ file: TFile; score: number }> = [];
 
