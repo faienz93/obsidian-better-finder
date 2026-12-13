@@ -57,7 +57,7 @@ SearchHistory.getInstance().init(this.settings.searchHistory, (entries) => {
 });
 ```
 
-`main.ts` righe 39-42
+`main.ts` righe 40-43
 
 ### 2. L'Index MiniSearch si costruisce a blocchi di 100 note
 
@@ -129,9 +129,9 @@ I tag restano come sono scritti, maiuscole comprese. Il confronto con la query i
 { "mtime": 0, "tags": ["#project", "#Meeting"] }
 ```
 
-`test/result-data.test.ts` righe 106-115
+`test/result-data.test.ts` righe 74-83
 
-La cache si legge in modo sincrono perché un Filter la interroga a metà ricerca e non può aspettare. Se la voce manca o ha un `mtime` diverso dal file, `getTags` restituisce i tag vecchi e lancia un refresh in background: la ricerca dopo vede quelli nuovi. Chi la chiama passa da `getFileTags`, che sceglie fra la cache dei canvas e il metadata cache in base all'estensione. `src/engine/CanvasTagCache.ts` righe 99-109
+La cache si legge in modo sincrono perché un Filter la interroga a metà ricerca e non può aspettare. Se la voce manca o ha un `mtime` diverso dal file, `getTags` restituisce i tag vecchi e lancia un refresh in background: la ricerca dopo vede quelli nuovi. Chi la chiama passa da `getFileTags`, che sceglie fra la cache dei canvas e il metadata cache in base all'estensione. `src/engine/CanvasTagCache.ts` righe 100-110
 
 ### 4. Xberg estrae il testo di PDF, immagini e Office
 
@@ -159,7 +159,7 @@ async indexAll(): Promise<void> {
 }
 ```
 
-`src/engine/XbergExtractor.ts` righe 81-101
+`src/engine/XbergExtractor.ts` righe 86-106
 
 Il testo, troncato a 10.000 caratteri, entra nell'Index con `addExternalDocument`: stessa forma di una nota, con la sua estensione vera. `extractText` evita il lavoro doppio in due modi. Se `mtime` coincide con la voce in cache restituisce quella; se un'estrazione dello stesso path è già in corso restituisce la stessa promise, così due salvataggi di fila non lanciano due OCR. `src/engine/XbergExtractor.ts` righe 189-206
 
@@ -173,7 +173,7 @@ Il testo, troncato a 10.000 caratteri, entra nell'Index con `addExternalDocument
 
 `src/engine/XbergExtractor.ts` righe 259-284
 
-L'estrazione all'avvio va un file alla volta, quindi alla prima esecuzione su un vault con centinaia di PDF il testo arriva nell'Index dopo minuti. Dalla seconda quasi tutto viene dalla cache. Anche la Preview di un docx o xlsx chiama `getText` mentre disegna, e su un file senza voce in cache questo lancia un'estrazione. `src/component/ui/ImagePreview.ts` riga 80
+L'estrazione all'avvio va un file alla volta, quindi alla prima esecuzione su un vault con centinaia di PDF il testo arriva nell'Index dopo minuti. Dalla seconda quasi tutto viene dalla cache. Anche la Preview di un docx o xlsx chiama `getText` mentre disegna, e su un file senza voce in cache questo lancia un'estrazione. `src/component/ui/ImagePreview.ts` riga 103
 
 **⚠️ Trappola.** L'integrazione non è mai stata provata con il Sidecar reale: il commento sopra `execFile` dice che i flag `extract <path> --format json` sono da riconfermare. Se la CLI risponde in un altro modo, ogni estrazione fallisce con un `console.error` e l'Index resta senza PDF. `src/engine/XbergExtractor.ts` righe 213-216
 
@@ -213,7 +213,7 @@ const dispatch = async (
 };
 ```
 
-`main.ts` righe 91-118
+`main.ts` righe 81-108
 
 L'interfaccia ha quattro metodi, uno per evento, più `handles` e il flag `deferred`. Solo `XbergExtractor` è `deferred`, quindi gira in background; le altre due si aspettano in sequenza, e un errore viene solo loggato. `oldPath` arriva solo sul rename: il `TFile` porta già il path nuovo, e una cache con il path come chiave non riconoscerebbe il suo file. `src/engine/CommonCache.ts` righe 11-40
 
@@ -231,7 +231,7 @@ Al rename di un PDF lavorano due cache: l'Index scarta il vecchio path senza ria
 
 **⚠️ Trappola.** I listener si registrano solo dopo `await buildIndex()` e `await buildCache()`. Una nota modificata durante la build, dopo che il suo blocco è stato letto, resta nell'Index con il contenuto vecchio fino alla modifica successiva. Se poi `buildIndex` lancia un errore fuori dal ciclo per file, il `throw` interrompe la callback: non partono la cache dei canvas, Xberg e i listener. `main.ts` righe 71-84
 
-`fileCache` in `main.ts` è un residuo: `create` e `delete` lo aggiornano ma nessuno lo legge. La lista dei file usata dalla ricerca è un'altra, dentro `Finder`. `main.ts` righe 120-142
+`fileCache` in `main.ts` è un residuo: `create` e `delete` lo aggiornano ma nessuno lo legge. La lista dei file usata dalla ricerca è un'altra, dentro `Finder`. `main.ts` righe 110-132
 
 ## Tre modi di leggere un dato stantio
 

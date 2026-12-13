@@ -15,7 +15,7 @@ Il DOM è costruito a mano, senza framework UI. Il Modal è una `SuggestModal` e
 | Data di un risultato | `src/engine/ResultData.ts` |
 | Stringhe UI in italiano | `i18n` in `src/const.ts` |
 
-Il CSS sta accanto al componente e finisce in [styles.css](./05-ci-cd.md#la-build). Le regole del Modal sono limitate alla classe `better-finder-modal`, che aggiunge `onOpen`. `src/FinderModal.ts` righe 28-30
+Il CSS sta accanto al componente e finisce in [styles.css](./05-ci-cd.md#la-build). Le regole del Modal sono limitate alla classe `better-finder-modal`, che aggiunge `onOpen`. `src/FinderModal.ts` righe 30-32
 
 Le due viste condividono `Finder`, l'hint bar, `buildResultData` e `ModalItem`.
 
@@ -56,7 +56,7 @@ graph TD
 
 `main.ts` registra la vista e due [comandi](./04-sintassi-query.md#comandi-del-plugin): uno apre un Modal, l'altro la Moodboard, come l'icona nel ribbon se [`showRibbonIcon`](./04-sintassi-query.md#impostazioni) è attivo. `main.ts` righe 45-66
 
-`activateFinderView` riusa la prima leaf (un pannello del workspace) che mostra già la vista, quindi la Moodboard è una sola per workspace. Ogni apertura del Modal crea invece un `FinderModal` e un `Finder` nuovi. `main.ts` righe 170-180
+`activateFinderView` riusa la prima leaf (un pannello del workspace) che mostra già la vista, quindi la Moodboard è una sola per workspace. Ogni apertura del Modal crea invece un `FinderModal` e un `Finder` nuovi. `main.ts` righe 160-170
 
 ## Il Modal
 
@@ -80,10 +80,10 @@ graph TD
 | Hint bar, autocomplete tag, sub-hint date | `SearchUIHelper` inserito dopo `.prompt-input-container`, `src/FinderModal.ts` righe 28-46 |
 | Riga di risultato | `renderResult` chiama `buildResultData` e `ModalUI.render`, `src/FinderModal.ts` righe 77-89; `src/component/Modal/ModalUI.ts` righe 16-36 |
 | Colonna Preview | `ModalItem.setPreview` sposta il contenuto in un wrapper di testo e restituisce la colonna a destra, che il [Body](#body-occurrences-e-preview) riempie, `src/component/Modal/ModalItem.ts` righe 66-78 |
-| Riga di comando (query con `>`) | `Finder.renderCommand`, nome, id e hotkey, `src/Finder.ts` righe 120-140 |
-| Scelta | `onChooseSuggestion` salva la query in cronologia e apre il risultato, `src/FinderModal.ts` righe 72-75 |
+| Riga di comando (query con `>`) | `Finder.renderCommand`, nome, id e hotkey, `src/Finder.ts` righe 112-132 |
+| Scelta | `onChooseSuggestion` salva la query in cronologia e apre il risultato, `src/FinderModal.ts` righe 88-91 |
 
-Le righe si disegnano dall'esito della ricerca chiusa, non dall'input (vedi [LatestSearch](./02-flusso-ricerca.md#1-digiti-e-parte-solo-lultima-ricerca)). `src/FinderModal.ts` righe 15-16
+Le righe si disegnano dall'esito della ricerca chiusa, non dall'input (vedi [LatestSearch](./02-flusso-ricerca.md#1-digiti-e-parte-solo-lultima-ricerca)). `src/FinderModal.ts` righe 17-18
 
 Un click su una chip aggiunge l'etichetta alla query e rilancia un evento `input`, così `SuggestModal` ricalcola da sola. `src/FinderModal.ts` righe 91-107
 
@@ -112,23 +112,23 @@ Un click su una chip aggiunge l'etichetta alla query e rilancia un evento `input
 | Card a griglia | `GridCard`, disegna il [Body](#body-occurrences-e-preview) con `drawInCard`, `src/component/Card/GridCard.ts` righe 21-46 |
 | Item a lista | `ListCard`, riusa il `ModalItem` e il [Body](#body-occurrences-e-preview) del Modal, `src/component/Card/ListCard.ts` righe 22-42 |
 | Data di una Card | `buildResultData`, chiamata in `renderResult`, `src/FinderMoodboard.ts` righe 149-168 |
-| Menu contestuale | evento nativo `file-menu`, lo stesso menu dell'esplora file, `src/FinderMoodboard.ts` righe 170-176 |
+| Menu contestuale | evento nativo `file-menu`, lo stesso menu dell'esplora file, `src/FinderMoodboard.ts` righe 186-192 |
 
-**⚠️ Trappola**: la Moodboard si apre vuota, perché `onOpen` costruisce la UI senza lanciare una ricerca. `src/FinderMoodboard.ts` righe 48-50
+**⚠️ Trappola**: la Moodboard si apre vuota, perché `onOpen` costruisce la UI senza lanciare una ricerca. `src/FinderMoodboard.ts` righe 47-49
 
-`FINDER_VIEW_TYPE` (`"better-finder-view"`) è salvato nei layout del workspace: non cambiarlo mai. `src/FinderMoodboard.ts` riga 11
+`FINDER_VIEW_TYPE` (`"better-finder-view"`) è salvato nei layout del workspace: non cambiarlo mai. `src/FinderMoodboard.ts` riga 12
 
 ### Scroll infinito
 
 I risultati non hanno un tetto: la vista li tiene tutti e ne disegna 20 alla volta. In fondo all'ultimo blocco mette una sentinella osservata da un `IntersectionObserver` (l'API del browser che avvisa quando un elemento entra nell'area visibile), e quando si vede parte il blocco successivo. Ogni nuova ricerca stacca l'observer e riparte da zero. `src/FinderMoodboard.ts` righe 117-147
 
-**⚠️ Trappola**: `attachSentinel` crea un `IntersectionObserver` a ogni blocco e sovrascrive `this.observer`, quindi `destroyObserver` disconnette solo l'ultimo: i precedenti non vengono mai liberati. `src/FinderMoodboard.ts` righe 178-186 e 202-207
+**⚠️ Trappola**: `attachSentinel` crea un `IntersectionObserver` a ogni blocco e sovrascrive `this.observer`, quindi `destroyObserver` disconnette solo l'ultimo: i precedenti non vengono mai liberati. `src/FinderMoodboard.ts` righe 194-202 e 216-221
 
 ### Export dei risultati
 
 Il pulsante ⤓ esporta **tutti** i risultati, anche quelli che lo scroll non ha ancora disegnato: `Finder.exportResults` crea nella radice del vault una nota `Risultati ricerca <timestamp>.md` con query, conteggio e un wikilink per file, poi la apre. I comandi sono esclusi. `src/Finder.ts` righe 147-175
 
-**⚠️ Trappola**: l'ora nel nome del file è in UTC (`toISOString()`), quella dentro la nota è locale: a Roma in estate le 15:30 diventano `2026-07-14-13-30-00`. `src/Finder.ts` righe 161-165
+**⚠️ Trappola**: l'ora nel nome del file è in UTC (`toISOString()`), quella dentro la nota è locale: a Roma in estate le 15:30 diventano `2026-07-14-13-30-00`. `src/Finder.ts` righe 152-156
 
 ### Differenze dal Modal
 
@@ -182,12 +182,12 @@ Una nota trovata solo per il titolo non ha Occurrences nel testo: il Body mette 
 | Tipo di file | Preview | Dove |
 |---|---|---|
 | `.md` senza parole né task da mostrare, o dove non se ne trovano nel testo | primi 500 caratteri senza frontmatter, resi come markdown | `src/component/ui/ImagePreview.ts` righe 37-44 |
-| `.md` Excalidraw (`excalidraw-plugin: parsed`) | embed `![[...]]`, anche se trovato per testo | `src/engine/excalidraw.ts` righe 3-6; `src/component/ui/ImagePreview.ts` riga 61 |
+| `.md` Excalidraw (`excalidraw-plugin: parsed`) | embed `![[...]]`, anche se trovato per testo | `src/engine/excalidraw.ts` righe 3-6; `src/component/ui/ImagePreview.ts` riga 76 |
 | png, jpg, jpeg, gif, webp, canvas, pdf | embed `![[...]]` | `src/component/ui/ImagePreview.ts` righe 12 e 61 |
 | `.json` | primi 300 caratteri come codice | `src/component/ui/ImagePreview.ts` righe 46-53 |
-| docx, xlsx | icona, estensione e fino a 200 caratteri estratti da [Xberg](./03-flusso-indicizzazione.md#4-xberg-estrae-il-testo-di-pdf-immagini-e-office) | `src/component/ui/ImagePreview.ts` righe 72-85 |
+| docx, xlsx | icona, estensione e fino a 200 caratteri estratti da [Xberg](./03-flusso-indicizzazione.md#4-xberg-estrae-il-testo-di-pdf-immagini-e-office) | `src/component/ui/ImagePreview.ts` righe 95-108 |
 
-**⚠️ Trappola**: ogni Preview markdown fa girare i post-processor degli altri plugin, ed è la causa sospetta del freeze della Moodboard (nota in `.claude/skills/knowledge-memory/memories/2026-10-18-freeze-moodboard.md`). Il Modal ora ha un suo `Component`, caricato in `onOpen` e scaricato in `onClose`. `src/component/ui/ImagePreview.ts` riga 41; `src/FinderModal.ts` righe 17-18 e 48-54
+**⚠️ Trappola**: ogni Preview markdown fa girare i post-processor degli altri plugin, ed è la causa sospetta del freeze della Moodboard (nota in `.claude/skills/knowledge-memory/memories/2026-10-18-freeze-moodboard.md`). Il Modal ora ha un suo `Component`, caricato in `onOpen` e scaricato in `onClose`. `src/component/ui/ImagePreview.ts` riga 44; `src/FinderModal.ts` righe 19-20 e 51-57
 
 `CONTEXT.md` descrive un pulsante sulla Card per passare dalle Occurrences alla Preview: non c'è ancora (issue #7).
 
@@ -202,9 +202,9 @@ SearchHistory.getInstance().init(this.settings.searchHistory, (entries) => {
 });
 ```
 
-`main.ts` righe 39-42
+`main.ts` righe 40-43
 
-Entrambe le viste scrivono (il Modal in `onChooseSuggestion`, la Moodboard al click su una Card), ma solo la Moodboard legge. Qui le frecce scorrono la cronologia come in un terminale: `historyIndex` parte da -1, su va verso le query più vecchie, giù torna all'input vuoto. `src/FinderMoodboard.ts` righe 86-104
+Entrambe le viste scrivono (il Modal in `onChooseSuggestion`, la Moodboard al click su una Card), ma solo la Moodboard legge. Qui le frecce scorrono la cronologia come in un terminale: `historyIndex` parte da -1, su va verso le query più vecchie, giù torna all'input vuoto. `src/FinderMoodboard.ts` righe 88-106
 
 Il valore richiamato lancia un `input` sintetico; `event.isTrusted` azzera `historyIndex` solo con la digitazione vera. `src/FinderMoodboard.ts` righe 74-81
 

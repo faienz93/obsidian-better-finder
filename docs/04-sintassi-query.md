@@ -43,7 +43,7 @@ Regole che valgono per tutti i token:
 
 - **Niente spazi nel valore.** Il valore finisce al primo spazio; solo `highlight:` accetta le virgolette.
 - **Maiuscole indifferenti**, tranne in `highlight:`.
-- **Senza testo libero l'ordine è per data di modifica**, dal più recente. Vale anche con `created:`: l'ordinamento per creazione del filtro viene riscritto. `src/engine/SearchStrategy.ts` righe 162-164
+- **Senza testo libero l'ordine è per data di modifica**, dal più recente. Vale anche con `created:`: l'ordinamento per creazione del filtro viene riscritto. `src/engine/SearchStrategy.ts` righe 133-135
 
 La hint bar sotto la casella ha una chip per filtro, nell'ordine di registrazione nella [factory](./07-aggiungere-un-filtro.md#registrarlo-nella-factory). Le chip si accendono per sottostringa, quindi `-` si accende anche con `this-week`. `src/Finder.ts` righe 66-72
 
@@ -63,7 +63,7 @@ export function matchesTag(fileTag: string, tag: string): boolean {
 }
 ```
 
-`src/engine/search-filters/TagsFilter.ts` righe 9-13
+`src/engine/search-filters/TagsFilter.ts` righe 10-14
 
 Le note prendono i tag dalla `metadataCache` di Obsidian, i `.canvas` dalla [cache dei tag dei canvas](./03-flusso-indicizzazione.md#3-i-tag-dei-canvas-vanno-in-cache). Gli altri tipi non hanno tag e con un `#tag` nella query spariscono. `src/engine/fileTags.ts` righe 8-16
 
@@ -91,7 +91,7 @@ Un token preceduto da `-` esclude. Il `-` deve stare a inizio query o dopo uno s
 | `-docx`, `-xlsx`, qualsiasi altra parola | l'estensione letterale |
 | `-#tag` | note con quel tag o un suo figlio |
 
-`src/engine/search-filters/NegationFilter.ts` righe 12-22
+`src/engine/search-filters/NegationFilter.ts` righe 14-24
 
 **⚠️ Trappola**: non puoi escludere una parola del testo. `-docker` diventa "escludi i file con estensione `.docker`", quindi non esclude niente e la parola sparisce dalla ricerca. Lo stesso vale per `-excalidraw`. `src/engine/search-filters/NegationFilter.ts` righe 40-50
 
@@ -117,13 +117,13 @@ created: 2026 #progetto
 modified:last-month pdf
 ```
 
-**⚠️ Trappola**: `PLAN_date_filter.md` descrive `last-week` da lunedì a domenica, ma il codice parte dalla domenica (`getDay()`), come `this-week`. `src/engine/search-filters/DateFilter.ts` righe 43-65
+**⚠️ Trappola**: `PLAN_date_filter.md` descrive `last-week` da lunedì a domenica, ma il codice parte dalla domenica (`getDay()`), come `this-week`. `src/engine/search-filters/DateFilter.ts` righe 42-64
 
 Uno spazio dopo i due punti è tollerato solo se segue un valore valido: con `created: banana` sparisce il prefisso e `banana` resta testo libero, con `created:xyz` sparisce tutto il token e non si filtra niente. In nessuno dei due casi c'è un messaggio d'errore. `src/engine/search-filters/DateFilter.ts` righe 107-123
 
 **⚠️ Trappola**: un solo filtro data per query. Con `created:2025 modified:this-month` vince `modified` e `created:2025` viene tolto in silenzio, quindi non esiste un intervallo fra due date. `src/engine/SearchStrategy.ts` righe 240-242
 
-Con `created:` o `modified:` nella query compare una seconda riga di chip con i valori; cliccarne uno lo sostituisce al precedente, ricliccarlo lo toglie. `src/SearchUIHelper.ts` righe 53-64
+Con `created:` o `modified:` nella query compare una seconda riga di chip con i valori; cliccarne uno lo sostituisce al precedente, ricliccarlo lo toglie. `src/SearchUIHelper.ts` righe 60-71
 
 ### Tipi di file
 
@@ -171,7 +171,7 @@ Il token non ha valore: `task-todo: kafka` vuol dire "note con task aperti che p
 
 ### Cartella
 
-`path:testo` tiene i file la cui cartella padre contiene `testo`, per sottostringa e senza distinguere le maiuscole. `src/engine/search-filters/PathFilter.ts` righe 19-23
+`path:testo` tiene i file la cui cartella padre contiene `testo`, per sottostringa e senza distinguere le maiuscole. `src/engine/search-filters/PathFilter.ts` righe 16-20
 
 | Query | Cartelle che passano |
 |---|---|
@@ -215,7 +215,7 @@ Un valore che inizia con `/` è ignorato, così un URL incollato (`https://...`)
 
 ### Comandi Obsidian
 
-Una query che inizia con `>` passa in command mode: la lista mostra i comandi di Obsidian e dei plugin, non i file. Il testo dopo `>` filtra per sottostringa sul nome e sull'id del comando; con `>` da solo compaiono tutti. `src/Finder.ts` righe 74-87
+Una query che inizia con `>` passa in command mode: la lista mostra i comandi di Obsidian e dei plugin, non i file. Il testo dopo `>` filtra per sottostringa sul nome e sull'id del comando; con `>` da solo compaiono tutti. `src/Finder.ts` righe 65-78
 
 ```text
 > toggle
@@ -225,7 +225,7 @@ Una query che inizia con `>` passa in command mode: la lista mostra i comandi di
 
 Il `>` deve essere il primo carattere: `parse()` esce subito e tag e filtri sono ignorati. `src/engine/SearchStrategy.ts` righe 210-219
 
-Scegliere un comando lo esegue. Elenco, scorciatoie ed esecuzione usano API private di Obsidian (`app.commands`, `app.hotkeyManager`) che possono cambiare fra una versione e l'altra. `src/Finder.ts` righe 120-145 e 178-183
+Scegliere un comando lo esegue. Elenco, scorciatoie ed esecuzione usano API private di Obsidian (`app.commands`, `app.hotkeyManager`) che possono cambiare fra una versione e l'altra. `src/Finder.ts` righe 112-137 e 169-174
 
 ## Comandi del plugin
 
@@ -236,7 +236,7 @@ Scegliere un comando lo esegue. Elenco, scorciatoie ed esecuzione usano API priv
 
 `main.ts` righe 47-61
 
-L'icona `search` del ribbon apre la Moodboard, non il Modal, e se una Moodboard è già aperta la riusa. `main.ts` righe 170-186
+L'icona `search` del ribbon apre la Moodboard, non il Modal, e se una Moodboard è già aperta la riusa. `main.ts` righe 160-176
 
 Obsidian antepone l'id del plugin all'id del comando: in `hotkeys.json` il Modal è `obsidian-better-finder:obsidian-better-finder-open-modal`. Per usarlo al posto del Quick Switcher, assegnagli `Ctrl/Cmd+O` nelle scorciatoie. `manifest.json` riga 2
 
@@ -244,7 +244,7 @@ Obsidian antepone l'id del plugin all'id del comando: in `hotkeys.json` il Modal
 
 ## Impostazioni
 
-Le impostazioni stanno in `data.json`, nella cartella del plugin. Al caricamento i valori salvati si sovrappongono ai default, quindi una chiave mancante prende il default. `main.ts` righe 199-205
+Le impostazioni stanno in `data.json`, nella cartella del plugin. Al caricamento i valori salvati si sovrappongono ai default, quindi una chiave mancante prende il default. `main.ts` righe 189-195
 
 ### Esempio completo
 
@@ -268,7 +268,7 @@ Le impostazioni stanno in `data.json`, nella cartella del plugin. Al caricamento
 | `searchHistory` | array di stringhe | `[]` | no | ultime 20 query che hanno portato ad aprire un risultato, la più recente per prima |
 | `mySetting` | stringa | `"default"` | no | residuo del template, nessuno lo legge |
 
-`main.ts` righe 11-21
+`main.ts` righe 13-23
 
 Il toggle è l'unica voce del tab delle impostazioni e aggiunge o toglie l'icona subito. `src/FinderSetting.ts` righe 18-33
 
