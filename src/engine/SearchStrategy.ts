@@ -218,12 +218,7 @@ export class SearchStrategyFactory {
         continue;
       }
 
-      // A bare key owns the next word when tokenize() would read it as its value.
-      const next = words[i + 1];
-      const ownsNext = owner.token.value === '' && owner.reader.takesValue && next !== undefined
-        && !this.ownerOf(next) && owner.reader.accepts(unquote(next));
-
-      if (ownsNext) i++;
+      if (this.ownsNextWord(owner, words[i + 1])) i++;
     }
 
     return kept;
@@ -246,10 +241,9 @@ export class SearchStrategyFactory {
       const { reader, token } = owner;
 
       if (token.value === '' && reader.takesValue) {
-        // A bare key takes the next word, as long as no Filter owns it and it is a value it reads.
         const next = words[i + 1];
 
-        if (next !== undefined && !this.ownerOf(next) && reader.accepts(unquote(next))) {
+        if (this.ownsNextWord(owner, next)) {
           token.value = unquote(next);
           i++;
         } else if (!reader.valueOptional) {
@@ -267,6 +261,12 @@ export class SearchStrategyFactory {
     }
 
     return { owners, freeWords };
+  }
+
+  /** A bare key takes the next word as its value, as long as no Filter owns it and it is a value it reads. */
+  private ownsNextWord(owner: Owner, next: string | undefined): next is string {
+    return owner.token.value === '' && owner.reader.takesValue && next !== undefined
+      && !this.ownerOf(next) && owner.reader.accepts(unquote(next));
   }
 
   /** The Filter a word belongs to by its shape, or nothing when it is free text. */
