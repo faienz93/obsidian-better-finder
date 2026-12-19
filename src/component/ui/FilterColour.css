@@ -1,0 +1,39 @@
+/* Colour only: a real bold would widen the glyphs and the text would drift away from the caret */
+.finder-filter-coloured {
+  color: var(--text-accent);
+  background: hsla(var(--interactive-accent-hsl), 0.3);
+  border-radius: 2px;
+  -webkit-text-stroke: 0.4px currentColor;
+}
+
+.finder-filter-colour-host {
+  position: relative;
+}
+
+/* The mirror draws the text; the input keeps only its caret. Beats the Moodboard's own input rules */
+.finder-filter-colour-input,
+.finder-filter-colour-input:focus {
+  color: transparent !important;
+  caret-color: var(--text-normal);
+}
+
+.finder-filter-colour-input::placeholder {
+  color: var(--text-faint);
+}
+
+.finder-filter-colour-mirror {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: var(--text-normal);
+  border-style: solid;
+  border-color: transparent;
+  box-sizing: border-box;
+}
+
+.finder-filter-colour-text {
+  white-space: pre;
+}

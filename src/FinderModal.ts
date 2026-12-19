@@ -7,6 +7,7 @@ import { LatestSearch } from "./engine/LatestSearch";
 import { buildResultData } from "./engine/ResultData";
 import { HighlightColour } from "./engine/SearchStrategy";
 import { Body } from "./component/ui/Body";
+import { FilterColour } from "./component/ui/FilterColour";
 import { i18n } from "./const";
 import "./FinderModal.css";
 
@@ -19,6 +20,7 @@ class FinderModal extends SuggestModal<SearchResult> {
   // Owns the markdown rendered by Previews, so it is released when the Modal closes.
   private previewComponent = new Component();
   private body: Body;
+  private filterColour: FilterColour | null = null;
 
   constructor(app: App) {
     super(app);
@@ -46,10 +48,13 @@ class FinderModal extends SuggestModal<SearchResult> {
     this.inputEl.addEventListener('input', () => {
       this.uiHelper?.onInput(this.inputEl.value, this.inputEl);
     });
+    this.filterColour = new FilterColour(this.inputEl);
   }
 
   onClose(): void {
     super.onClose();
+    this.filterColour?.destroy();
+    this.filterColour = null;
     this.latestSearch.cancel();
     this.body.reset();
     this.previewComponent.unload();
