@@ -17,7 +17,7 @@ class FinderSetting extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Show ribbon icon')
-      .setDesc('Show the Better Finder icon in the left sidebar')
+      .setDesc('Show the Refind icon in the left sidebar')
       .addToggle(toggle => toggle
         .setValue(this.plugin.settings.showRibbonIcon)
         .onChange(async (value) => {

@@ -39,7 +39,7 @@ export class FinderMoodboard extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Better Finder";
+    return "Refind";
   }
 
   getIcon(): string {

@@ -20,7 +20,7 @@ const inObsidian = async (queries) => {
 
   const report = {};
 
-  app.commands.executeCommandById('obsidian-better-finder:obsidian-better-finder-open-modal');
+  app.commands.executeCommandById('refind:open-modal');
   await settle();
 
   const modal = document.querySelector('.better-finder-modal');
@@ -33,7 +33,7 @@ const inObsidian = async (queries) => {
   }
 
   modal.closest('.modal-container')?.querySelector('.modal-close-button')?.click();
-  app.commands.executeCommandById('obsidian-better-finder:open-finder-view');
+  app.commands.executeCommandById('refind:open-finder-view');
   await settle();
 
   const leaf = app.workspace.getLeavesOfType('better-finder-view')[0];

@@ -45,8 +45,8 @@ export default class ObsidianBetterFinder extends Plugin {
     this.registerView(FINDER_VIEW_TYPE, (leaf) => new FinderMoodboard(leaf));
 
     this.addCommand({
-      id: 'obsidian-better-finder-open-modal',
-      name: 'Open Better Finder Modal',
+      id: 'open-modal',
+      name: 'Open Modal',
       callback: () => {
         new FinderModal(this.app).open();
       }
@@ -54,7 +54,7 @@ export default class ObsidianBetterFinder extends Plugin {
 
     this.addCommand({
       id: 'open-finder-view',
-      name: 'Open Better Finder View',
+      name: 'Open Moodboard',
       callback: () => this.activateFinderView()
     });
 
@@ -89,7 +89,7 @@ export default class ObsidianBetterFinder extends Plugin {
         if (!(file instanceof TFile)) return;
 
         const onFailure = (error: unknown) =>
-          console.error('[BetterFinder] Cache update failed:', error);
+          console.error('[Refind] Cache update failed:', error);
 
         for (const cache of caches) {
           if (!cache.handles(file, oldPath)) continue;
@@ -171,7 +171,7 @@ export default class ObsidianBetterFinder extends Plugin {
   }
 
   addRibbonIconEl() {
-    this.ribbonIconEl = this.addRibbonIcon('search', 'Open Better Finder', () => {
+    this.ribbonIconEl = this.addRibbonIcon('search', 'Open Refind', () => {
       this.activateFinderView();
     });
   }
