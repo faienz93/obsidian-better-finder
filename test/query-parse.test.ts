@@ -265,3 +265,40 @@ describe('activeHints', () => {
     expect(labels('> pdf')).toEqual(['>']);
   });
 });
+
+describe('filterRanges', () => {
+  const coloured = (query: string) => SearchStrategyFactory.getInstance().filterRanges(query)
+    .map(([start, end]) => query.slice(start, end));
+
+  it('colours every Filter and leaves the free text alone', () => {
+    expect(coloured('canvas #proj ciao path: Work task:todo')).toEqual(['canvas', '#proj', 'path:', 'Work', 'task:todo']);
+  });
+
+  it('colours a Filter half typed, whatever its value', () => {
+    expect(coloured('modified:banana pa path:')).toEqual(['modified:banana', 'path:']);
+  });
+
+  it('leaves uncoloured a word whose value its Filter refuses', () => {
+    expect(coloured('#projpath: ciao')).toEqual([]);
+  });
+
+  it('does not let a bare key colour a word another Filter owns', () => {
+    expect(coloured('path: pdf')).toEqual(['path:', 'pdf']);
+  });
+
+  it('colours a key no Filter owns, read as a frontmatter property', () => {
+    expect(coloured('status:draft ciao')).toEqual(['status:draft']);
+  });
+
+  it('colours a quoted value whole, spaces included', () => {
+    expect(coloured('path:"My Work" path: "Old Notes" ciao')).toEqual(['path:"My Work"', 'path:', '"Old Notes"']);
+  });
+
+  it('colours only the > in command mode, even after leading spaces', () => {
+    expect(coloured('  > pdf')).toEqual(['>']);
+  });
+
+  it('gives offsets of the Query as typed, spaces included', () => {
+    expect(SearchStrategyFactory.getInstance().filterRanges('  ciao  #tag ')).toEqual([[8, 12]]);
+  });
+});

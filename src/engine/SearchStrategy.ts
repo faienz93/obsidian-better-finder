@@ -28,6 +28,13 @@ interface Owner {
   token: QueryToken;
 }
 
+// A stretch of the Query, in [start, end) offsets, that a Filter owns.
+interface FilterWord {
+  filter: HintsType;
+  start: number;
+  end: number;
+}
+
 function unquote(value: string): string {
   return value.replace(/^"|"$/g, '');
 }
@@ -182,15 +189,52 @@ export class SearchStrategyFactory {
 
   /** The chips the Query switches on: every Filter that owns one of its words, even half typed. */
   activeHints(query: string): HintsType[] {
-    const trimmed = query.trim();
+    return [...new Set(this.filterWords(query).map(word => word.filter))];
+  }
 
-    if (this.command.extract(trimmed).isCommandMode) {
-      return [this.command];
+  /**
+   * The [start, end) offsets of the Query coloured as Filters: the same words that light a chip, so
+   * the colour and the chips cannot disagree.
+   */
+  filterRanges(query: string): Array<[number, number]> {
+    return this.filterWords(query).map(({ start, end }) => [start, end]);
+  }
+
+  /**
+   * Where each Filter sits in the Query, in offsets of the untrimmed Query: every word whose shape a
+   * Filter owns, plus the next word a bare key owns as its value. In command mode, only the `>`.
+   */
+  private filterWords(query: string): FilterWord[] {
+    if (this.command.extract(query).isCommandMode) {
+      const at = query.indexOf('>');
+
+      return [{ filter: this.command, start: at, end: at + 1 }];
     }
 
-    const readers = (trimmed.match(TOKEN) ?? []).map(word => this.ownerOf(word)?.reader);
+    const words = [...query.matchAll(TOKEN)].map(match => {
+      const start = match.index ?? 0;
 
-    return [...new Set(readers)].filter((reader): reader is Reader => reader !== undefined);
+      return { word: match[0], start, end: start + match[0].length };
+    });
+    const found: FilterWord[] = [];
+
+    for (let i = 0; i < words.length; i++) {
+      const { word, start, end } = words[i];
+      const owner = this.ownerOf(word);
+
+      if (!owner) continue;
+
+      found.push({ filter: owner.reader, start, end });
+
+      const next = words[i + 1];
+
+      if (next !== undefined && this.ownsNextWord(owner, next.word)) {
+        found.push({ filter: owner.reader, start: next.start, end: next.end });
+        i++;
+      }
+    }
+
+    return found;
   }
 
   /**
