@@ -90,6 +90,29 @@ describe('XbergExtractor.onDelete (bug: the entry was orphaned)', () => {
   });
 });
 
+describe('XbergExtractor.indexAll: the extraction cache lives in the plugin folder', () => {
+  beforeEach(() => {
+    (XbergExtractor as any)._instance = null;
+    (SearchIndex as any)._instance = null;
+  });
+
+  it('reads xberg-cache.json from the folder it is given', async () => {
+    const app = fakeApp();
+    const exists = jest.fn(() => Promise.resolve(false));
+
+    (app.vault.adapter as any).exists = exists;
+
+    const extractor = XbergExtractor.getInstance(app);
+
+    // Pretend the binary is installed: without it indexAll() returns before touching the cache.
+    (extractor as any).binary = 'xberg';
+
+    await extractor.indexAll('.config/plugins/refind');
+
+    expect(exists).toHaveBeenCalledWith('.config/plugins/refind/xberg-cache.json');
+  });
+});
+
 describe('XbergExtractor.onRename (bug: it re-extracted from scratch)', () => {
   beforeEach(() => {
     (XbergExtractor as any)._instance = null;

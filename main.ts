@@ -73,8 +73,9 @@ export default class ObsidianBetterFinder extends Plugin {
       await canvasTagCache.buildCache();
 
       const xbergExtractor = XbergExtractor.getInstance(this.app);
+      const pluginDir = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
 
-      xbergExtractor.indexAll().catch(console.error);
+      xbergExtractor.indexAll(pluginDir).catch(console.error);
 
       // Order is not significant — on rename the index discards the old path
       // while the extractor re-adds the new one, different keys that commute.

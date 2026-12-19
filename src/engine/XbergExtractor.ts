@@ -14,7 +14,7 @@ const BINARY_CANDIDATES = ['xberg', 'kreuzberg'];
 
 const EXTRACT_TIMEOUT_MS = 60_000;
 
-const CACHE_PATH = '.obsidian/plugins/obsidian-better-finder/xberg-cache.json';
+const CACHE_FILE = 'xberg-cache.json';
 
 // Bump when stored text would differ from what extraction gives now: a cache of another version is
 // dropped and its files extracted again. 2: text is no longer cut at 10 000 characters.
@@ -44,6 +44,8 @@ export class XbergExtractor implements CommonCache {
   // two OCR processes (the mtime cache only helps once the first one is done).
   private inFlight = new Map<string, Promise<string | null>>();
   private saveTimer: number | null = null;
+  // Set by indexAll(): the plugin folder depends on the plugin id and on the vault's config folder.
+  private cachePath: string | null = null;
 
   private constructor(app: App) {
     this.app = app;
@@ -81,9 +83,12 @@ export class XbergExtractor implements CommonCache {
 
   /**
    * Indexes every PDF and image of the vault, lazily in the background.
-   * Call it after the markdown index is built.
+   * Call it after the markdown index is built, with the plugin folder (`manifest.dir`),
+   * where the extraction cache is stored.
    */
-  async indexAll(): Promise<void> {
+  async indexAll(pluginDir: string): Promise<void> {
+    this.cachePath = `${pluginDir}/${CACHE_FILE}`;
+
     const binary = await this.detectBinary();
 
     if (!binary) return;
@@ -266,9 +271,13 @@ export class XbergExtractor implements CommonCache {
   }
 
   private async loadCache(): Promise<void> {
+    const cachePath = this.cachePath;
+
+    if (!cachePath) return;
+
     try {
-      if (await this.app.vault.adapter.exists(CACHE_PATH)) {
-        const raw = await this.app.vault.adapter.read(CACHE_PATH);
+      if (await this.app.vault.adapter.exists(cachePath)) {
+        const raw = await this.app.vault.adapter.read(cachePath);
         const stored = JSON.parse(raw) as Partial<CacheFile>;
 
         this.cache = stored.version === CACHE_VERSION ? new Map(Object.entries(stored.entries ?? {})) : new Map();
@@ -280,6 +289,10 @@ export class XbergExtractor implements CommonCache {
   }
 
   private scheduleSaveCache(): void {
+    const cachePath = this.cachePath;
+
+    if (!cachePath) return;
+
     if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
 
     this.saveTimer = window.setTimeout(async () => {
@@ -288,7 +301,7 @@ export class XbergExtractor implements CommonCache {
       try {
         const stored: CacheFile = { version: CACHE_VERSION, entries: Object.fromEntries(this.cache) };
 
-        await this.app.vault.adapter.write(CACHE_PATH, JSON.stringify(stored));
+        await this.app.vault.adapter.write(cachePath, JSON.stringify(stored));
       } catch (error) {
         console.error('[XbergExtractor] Failed to save cache:', error);
       }
