@@ -23,7 +23,7 @@ const KEY_VALUE = /^([a-zA-Z][\w-]*):([\s\S]*)$/;
 
 type Reader = QueryReader<QueryField>;
 
-interface Claim {
+interface Owner {
   reader: Reader;
   token: QueryToken;
 }
@@ -59,7 +59,7 @@ export class SearchStrategyFactory {
   private readonly highlightFilter = new HighlightFilter();
   private readonly metadata = new MetadataFilter();
 
-  /** Every Filter that reads tokens. A `key:value` whose key none of them claims is a property. */
+  /** Every Filter that reads tokens. A `key:value` whose key none of them owns is a property. */
   private readonly readers: Reader[] = [
     this.tags, this.negation, this.created, this.modified,
     this.pdf, this.image, this.canvas, this.json, this.base, this.excalidraw,
@@ -105,13 +105,13 @@ export class SearchStrategyFactory {
     return SearchStrategyFactory._instance;
   }
 
-  /** Two Filters claiming one shape would make the result depend on registration order. */
-  private register(claims: Map<string, Reader>, shape: string, reader: Reader): void {
-    if (claims.has(shape)) {
-      throw new Error(`Query shape claimed twice: ${shape}`);
+  /** Two Filters owning one shape would make the result depend on registration order. */
+  private register(owners: Map<string, Reader>, shape: string, reader: Reader): void {
+    if (owners.has(shape)) {
+      throw new Error(`Query shape owned twice: ${shape}`);
     }
 
-    claims.set(shape, reader);
+    owners.set(shape, reader);
   }
 
   filter(files: TFile[], parsed: ParsedQuery, app: App): TFile[] {
@@ -169,9 +169,9 @@ export class SearchStrategyFactory {
       return result;
     }
 
-    const { claims, freeWords } = this.tokenize(trimmedInput);
+    const { owners, freeWords } = this.tokenize(trimmedInput);
 
-    for (const { reader, token } of claims) {
+    for (const { reader, token } of owners) {
       readInto(result, reader, token);
     }
 
@@ -180,7 +180,7 @@ export class SearchStrategyFactory {
     return result;
   }
 
-  /** The chips the Query switches on: every Filter that claims one of its words, even half typed. */
+  /** The chips the Query switches on: every Filter that owns one of its words, even half typed. */
   activeHints(query: string): HintsType[] {
     const trimmed = query.trim();
 
@@ -188,13 +188,13 @@ export class SearchStrategyFactory {
       return [this.command];
     }
 
-    const readers = (trimmed.match(TOKEN) ?? []).map(word => this.claim(word)?.reader);
+    const readers = (trimmed.match(TOKEN) ?? []).map(word => this.ownerOf(word)?.reader);
 
     return [...new Set(readers)].filter((reader): reader is Reader => reader !== undefined);
   }
 
   /**
-   * The words of the Query without those the Filter labelled `label` claims, values included: the
+   * The words of the Query without those the Filter labelled `label` owns, values included: the
    * same words that light its chip, so the chip goes off.
    */
   withoutFilter(query: string, label: string): string[] {
@@ -211,17 +211,17 @@ export class SearchStrategyFactory {
     const kept: string[] = [];
 
     for (let i = 0; i < words.length; i++) {
-      const claim = this.claim(words[i]);
+      const owner = this.ownerOf(words[i]);
 
-      if (!claim || claim.reader !== target) {
+      if (!owner || owner.reader !== target) {
         kept.push(words[i]);
         continue;
       }
 
       // A bare key owns the next word when tokenize() would read it as its value.
       const next = words[i + 1];
-      const ownsNext = claim.token.value === '' && claim.reader.takesValue && next !== undefined
-        && !this.claim(next) && claim.reader.accepts(unquote(next));
+      const ownsNext = owner.token.value === '' && owner.reader.takesValue && next !== undefined
+        && !this.ownerOf(next) && owner.reader.accepts(unquote(next));
 
       if (ownsNext) i++;
     }
@@ -229,27 +229,27 @@ export class SearchStrategyFactory {
     return kept;
   }
 
-  /** Splits the Query into the tokens Filters claim and the words left for the free text. */
-  private tokenize(query: string): { claims: Claim[]; freeWords: string[] } {
+  /** Splits the Query into the tokens Filters own and the words left for the free text. */
+  private tokenize(query: string): { owners: Owner[]; freeWords: string[] } {
     const words = query.match(TOKEN) ?? [];
-    const claims: Claim[] = [];
+    const owners: Owner[] = [];
     const freeWords: string[] = [];
 
     for (let i = 0; i < words.length; i++) {
-      const claim = this.claim(words[i]);
+      const owner = this.ownerOf(words[i]);
 
-      if (!claim) {
+      if (!owner) {
         freeWords.push(words[i]);
         continue;
       }
 
-      const { reader, token } = claim;
+      const { reader, token } = owner;
 
       if (token.value === '' && reader.takesValue) {
-        // A bare key takes the next word, as long as no Filter claims it and it is a value it reads.
+        // A bare key takes the next word, as long as no Filter owns it and it is a value it reads.
         const next = words[i + 1];
 
-        if (next !== undefined && !this.claim(next) && reader.accepts(unquote(next))) {
+        if (next !== undefined && !this.ownerOf(next) && reader.accepts(unquote(next))) {
           token.value = unquote(next);
           i++;
         } else if (!reader.valueOptional) {
@@ -259,18 +259,18 @@ export class SearchStrategyFactory {
         continue;
       }
 
-      claims.push(claim);
+      owners.push(owner);
 
       const kept = reader.freeTextOf(token);
 
       if (kept) freeWords.push(kept);
     }
 
-    return { claims, freeWords };
+    return { owners, freeWords };
   }
 
   /** The Filter a word belongs to by its shape, or nothing when it is free text. */
-  private claim(word: string): Claim | undefined {
+  private ownerOf(word: string): Owner | undefined {
     const prefixed = this.byPrefix.get(word[0]);
 
     if (prefixed) {

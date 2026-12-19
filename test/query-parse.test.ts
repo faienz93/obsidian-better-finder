@@ -157,7 +157,7 @@ describe('parse: highlight', () => {
 });
 
 describe('parse: properties', () => {
-  it('reads unclaimed keys as lowercased properties', () => {
+  it('reads unowned keys as lowercased properties', () => {
     expect(parse('author:rossi status:Draft')).toEqual({
       metadataFilters: [{ key: 'author', value: 'rossi' }, { key: 'status', value: 'draft' }],
       freeText: '',
@@ -208,7 +208,7 @@ describe('parse: every filter at once', () => {
   });
 });
 
-describe('parse: a token is claimed whole', () => {
+describe('parse: a token is owned whole', () => {
   it.each([
     ['c#sharp', 'c#sharp'],
     ['issue#12', 'issue#12'],
@@ -237,7 +237,7 @@ describe('parse: values', () => {
     expect(parse('highlight: word x')).toEqual({ highlightFilter: { colours: [], word: 'word' }, freeText: 'x' });
   });
 
-  it('does not let a bare key take a word another Filter claims', () => {
+  it('does not let a bare key take a word another Filter owns', () => {
     expect(parse('path: pdf')).toEqual({ fileTypes: ['.pdf'], freeText: '' });
   });
 
