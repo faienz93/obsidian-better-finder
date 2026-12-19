@@ -1,4 +1,4 @@
-# Better Finder
+# Refind
 
 An Obsidian plugin that searches a vault from a single text box: the user types one string that mixes
 filters and free words, and gets back notes, attachments and Obsidian commands.
@@ -133,7 +133,7 @@ _Avoid_: mark, evidenziazione
 ### What is searched
 
 **Vault**:
-The user's Obsidian folder: the full set of files Better Finder can return. Obsidian's own word, kept
+The user's Obsidian folder: the full set of files Refind can return. Obsidian's own word, kept
 deliberately.
 _Avoid_: workspace, library, corpus
 
