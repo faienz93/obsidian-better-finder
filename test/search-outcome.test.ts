@@ -13,6 +13,9 @@ jest.mock('minisearch', () => ({
 
 const paths = (results: SearchResult[]) => results.map(r => (r as TFile).path);
 
+// Where the extraction cache is stored; its value does not matter to these tests.
+const PLUGIN_DIR = '.obsidian/plugins/refind';
+
 // About 14 000 characters: well past where the Index once cut a Text.
 const LONG_TEXT = `${'filler '.repeat(2000)}zanzibar`;
 
@@ -110,7 +113,7 @@ describe('Finder.getResults: search outcome', () => {
 
       undoSidecar = fakeSidecar(app, LONG_TEXT);
       await SearchIndex.getInstance(app).buildIndex();
-      await XbergExtractor.getInstance(app).indexAll();
+      await XbergExtractor.getInstance(app).indexAll(PLUGIN_DIR);
 
       const outcome = await new Finder(app).getResults('zanzibar');
 
@@ -123,7 +126,7 @@ describe('Finder.getResults: search outcome', () => {
 
       undoSidecar = fakeSidecar(app, LONG_TEXT, cutCache);
       await SearchIndex.getInstance(app).buildIndex();
-      await XbergExtractor.getInstance(app).indexAll();
+      await XbergExtractor.getInstance(app).indexAll(PLUGIN_DIR);
 
       const outcome = await new Finder(app).getResults('zanzibar');
 
@@ -136,7 +139,7 @@ describe('Finder.getResults: search outcome', () => {
 
       undoSidecar = fakeSidecar(app, 'fresh extraction', storedCache);
       await SearchIndex.getInstance(app).buildIndex();
-      await XbergExtractor.getInstance(app).indexAll();
+      await XbergExtractor.getInstance(app).indexAll(PLUGIN_DIR);
 
       const finder = new Finder(app);
 

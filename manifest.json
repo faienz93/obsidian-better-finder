@@ -1,6 +1,6 @@
 {
-	"id": "obsidian-better-finder",
-	"name": "Obsidian Better Finder",
+	"id": "refind",
+	"name": "Refind",
 	"version": "1.2.0",
 	"minAppVersion": "1.5.7",
 	"description": "Search the vault by tags, dates, paths, file types and content, from a keyboard Modal or a Moodboard tab.",

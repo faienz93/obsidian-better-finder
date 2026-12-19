@@ -1,4 +1,4 @@
-# Obsidian Better Finder
+# Refind
 
 Advanced search modal and command view for Obsidian with smart query parsing.
 
@@ -17,8 +17,8 @@ npm --version
 
 ```bash
    cd <YOUR_VAULT>/.obsidian/plugins/
-   git clone https://github.com/YOUR_USERNAME/obsidian-better-finder
-   cd obsidian-better-finder
+   git clone https://github.com/faienz93/obsidian-refind refind
+   cd refind
 ```
 
 2. **Install dependencies**
@@ -39,14 +39,14 @@ This starts the development build with auto-reload on changes.
    - Open Obsidian Settings
    - Go to Community Plugins
    - Disable Safe Mode (if needed)
-   - Enable "Better Finder"
+   - Enable "Refind"
 
 5. **Set up hotkeys (optional)**
    - Settings → Hotkeys
-   - Search for "Better Finder"
+   - Search for "Refind"
    - Assign your preferred shortcuts:
-     - `Better Finder: Open Smart Search` (suggested: Ctrl/Cmd+O to replace Quick Switcher)
-     - `Better Finder: Open Command View`
+     - `Refind: Open Modal` (suggested: Ctrl/Cmd+O to replace Quick Switcher)
+     - `Refind: Open Moodboard`
 
 ## Development
 

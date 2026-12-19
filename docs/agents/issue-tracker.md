@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues on **`faienz93/obsidian-better-finder`**. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues on **`faienz93/obsidian-refind`**. Use the `gh` CLI for all operations.
 
 > The repo also has an `upstream` remote pointing at `obsidianmd/obsidian-sample-plugin` (the template it was forked from). Never open issues there: always target `origin`.
 
@@ -14,7 +14,7 @@ Issues and specs for this repo live as GitHub issues on **`faienz93/obsidian-bet
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-With two remotes `gh` picks `upstream` unless a default is set. Run `gh repo set-default faienz93/obsidian-better-finder` once per clone, or pass `-R faienz93/obsidian-better-finder`.
+With two remotes `gh` picks `upstream` unless a default is set. Run `gh repo set-default faienz93/obsidian-refind` once per clone, or pass `-R faienz93/obsidian-refind`.
 
 ## Pull requests as a triage surface
 

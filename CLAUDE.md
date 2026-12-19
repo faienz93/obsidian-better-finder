@@ -100,7 +100,7 @@ CSS sits next to its component and is imported from the `.ts`. esbuild bundles i
 
 ### Issue tracker
 
-Issues live as GitHub issues on `faienz93/obsidian-better-finder`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live as GitHub issues on `faienz93/obsidian-refind`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

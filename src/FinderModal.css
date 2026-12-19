@@ -3,10 +3,12 @@
   padding: 0.75rem 1rem;
 }
 
+/* TODO: translate every comment in this file to English */
 /* Input di ricerca grande */
 .better-finder-modal input {
   width: 100%;
-  padding: 0.5rem;
+  /* 12px across, as the hint bar below: the caret starts in line with the first Filter chip */
+  padding: 0.5rem 12px;
   font-size: 1.1rem;
 }
 
