@@ -65,7 +65,7 @@ A superseded search never resolves: `SuggestModal` applies whatever promise reso
 
 ### Filters
 
-Each Filter in `src/engine/search-filters/` declares the shape of the tokens it claims (a `#`/`-` prefix, a `key:`, a bare keyword); `parse()` splits the Query once and hands each token to its Filter, so there is no order to keep. An unclaimed `key:value` becomes a frontmatter filter, silently. Before adding a Filter, read `docs/07-aggiungere-un-filtro.md`. `>` at the start of the Query switches to command mode. Tag matching is hierarchical: `#project` matches `#project/alpha` (`matchesTag`).
+Each Filter in `src/engine/search-filters/` declares the shape of the tokens it owns (a `#`/`-` prefix, a `key:`, a bare keyword); `parse()` splits the Query once and hands each token to its Filter, so there is no order to keep. An unowned `key:value` becomes a frontmatter filter, silently. Before adding a Filter, read `docs/07-aggiungere-un-filtro.md`. `>` at the start of the Query switches to command mode. Tag matching is hierarchical: `#project` matches `#project/alpha` (`matchesTag`).
 
 ### Common caches
 

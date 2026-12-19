@@ -157,7 +157,7 @@ describe('parse: highlight', () => {
 });
 
 describe('parse: properties', () => {
-  it('reads unclaimed keys as lowercased properties', () => {
+  it('reads unowned keys as lowercased properties', () => {
     expect(parse('author:rossi status:Draft')).toEqual({
       metadataFilters: [{ key: 'author', value: 'rossi' }, { key: 'status', value: 'draft' }],
       freeText: '',
@@ -208,7 +208,7 @@ describe('parse: every filter at once', () => {
   });
 });
 
-describe('parse: a token is claimed whole', () => {
+describe('parse: a token is owned whole', () => {
   it.each([
     ['c#sharp', 'c#sharp'],
     ['issue#12', 'issue#12'],
@@ -237,7 +237,7 @@ describe('parse: values', () => {
     expect(parse('highlight: word x')).toEqual({ highlightFilter: { colours: [], word: 'word' }, freeText: 'x' });
   });
 
-  it('does not let a bare key take a word another Filter claims', () => {
+  it('does not let a bare key take a word another Filter owns', () => {
     expect(parse('path: pdf')).toEqual({ fileTypes: ['.pdf'], freeText: '' });
   });
 
@@ -263,5 +263,42 @@ describe('activeHints', () => {
 
   it('switches on only the command chip in command mode', () => {
     expect(labels('> pdf')).toEqual(['>']);
+  });
+});
+
+describe('filterRanges', () => {
+  const coloured = (query: string) => SearchStrategyFactory.getInstance().filterRanges(query)
+    .map(([start, end]) => query.slice(start, end));
+
+  it('colours every Filter and leaves the free text alone', () => {
+    expect(coloured('canvas #proj ciao path: Work task:todo')).toEqual(['canvas', '#proj', 'path:', 'Work', 'task:todo']);
+  });
+
+  it('colours a Filter half typed, whatever its value', () => {
+    expect(coloured('modified:banana pa path:')).toEqual(['modified:banana', 'path:']);
+  });
+
+  it('leaves uncoloured a word whose value its Filter refuses', () => {
+    expect(coloured('#projpath: ciao')).toEqual([]);
+  });
+
+  it('does not let a bare key colour a word another Filter owns', () => {
+    expect(coloured('path: pdf')).toEqual(['path:', 'pdf']);
+  });
+
+  it('colours a key no Filter owns, read as a frontmatter property', () => {
+    expect(coloured('status:draft ciao')).toEqual(['status:draft']);
+  });
+
+  it('colours a quoted value whole, spaces included', () => {
+    expect(coloured('path:"My Work" path: "Old Notes" ciao')).toEqual(['path:"My Work"', 'path:', '"Old Notes"']);
+  });
+
+  it('colours only the > in command mode, even after leading spaces', () => {
+    expect(coloured('  > pdf')).toEqual(['>']);
+  });
+
+  it('gives offsets of the Query as typed, spaces included', () => {
+    expect(SearchStrategyFactory.getInstance().filterRanges('  ciao  #tag ')).toEqual([[8, 12]]);
   });
 });

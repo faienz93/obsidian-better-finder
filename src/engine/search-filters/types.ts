@@ -26,7 +26,7 @@ export interface QueryToken {
 
 /**
  * Recognises its own tokens in a Query and reads them into one ParsedQuery field. A token is
- * claimed by its shape: a `prefix` (`#`, `-`), one of the `keys` of a `key:value`, or one of the
+ * owned by its shape: a `prefix` (`#`, `-`), one of the `keys` of a `key:value`, or one of the
  * bare `keywords`. Shapes never overlap, so the order Filters are registered in does not matter.
  */
 export abstract class QueryReader<K extends QueryField> implements HintsType {
@@ -39,7 +39,7 @@ export abstract class QueryReader<K extends QueryField> implements HintsType {
   readonly takesValue: boolean = false;
   readonly valueOptional: boolean = false;
 
-  /** Whether `value` is one this Filter can read; a claimed key with a value it refuses is dropped. */
+  /** Whether `value` is one this Filter can read; an owned key with a value it refuses is dropped. */
   accepts(_value: string): boolean {
     return true;
   }

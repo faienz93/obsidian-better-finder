@@ -8,6 +8,7 @@ import { SearchHistory } from "./engine/SearchHistory";
 import { LatestSearch } from "./engine/LatestSearch";
 import { buildResultData } from "./engine/ResultData";
 import { HighlightColour } from "./engine/SearchStrategy";
+import { FilterColour } from "./component/ui/FilterColour";
 
 export const FINDER_VIEW_TYPE = "better-finder-view";
 
@@ -24,6 +25,7 @@ export class FinderMoodboard extends ItemView {
   private sentinel: HTMLElement | null = null;
   private observer: IntersectionObserver | null = null;
   private historyIndex = -1;
+  private filterColour: FilterColour | null = null;
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -49,6 +51,8 @@ export class FinderMoodboard extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.filterColour?.destroy();
+    this.filterColour = null;
     this.latestSearch.cancel();
     this.destroyObserver();
     this.cardContainer?.empty();
@@ -83,6 +87,7 @@ export class FinderMoodboard extends ItemView {
       this.historyIndex = -1;
     });
     this.attachHistoryNavigation();
+    this.filterColour = new FilterColour(this.searchBar.getInputEl());
   }
 
   private attachHistoryNavigation(): void {
